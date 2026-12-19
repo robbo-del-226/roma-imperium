@@ -1866,10 +1866,19 @@ function preparePatterns(){
 
 async function loadAllAssets(){
   loadedCount = 0;
-  await Promise.all(ASSET_KEYS.map(loadOneAsset));
-  preparePatterns();
-  updateAssetStatusUI();
-  if(world.ready) rebuildAllChunks();
+  const timer = setTimeout(() => {
+    const st = document.getElementById('loadStatus');
+    if(st && st.textContent.includes('Loading photorealistic')){
+      st.innerHTML = `<span class="ok">✓ Ready to play</span> <span style="color:var(--muted)">(${loadedCount}/${ASSET_KEYS.length} sprites loaded)</span>`;
+    }
+  }, 4500);
+  try {
+    await Promise.all(ASSET_KEYS.map(loadOneAsset));
+  } catch(_){}
+  clearTimeout(timer);
+  try { preparePatterns(); } catch(_){}
+  try { updateAssetStatusUI(); } catch(_){}
+  if(world.ready) { try { rebuildAllChunks(); } catch(_){} }
 }
 
 function updateAssetStatusUI(){

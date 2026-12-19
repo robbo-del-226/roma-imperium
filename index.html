@@ -398,6 +398,19 @@ html,body{
 <script>
 (()=>{
 'use strict';
+window.addEventListener('error', (ev) => {
+  const msg = (ev && ev.message) ? ev.message : 'Script error';
+  const line = (ev && ev.lineno) ? ` (line ${ev.lineno})` : '';
+  const el = document.getElementById('loadStatus');
+  if (el) el.innerHTML = `<span class="miss">⚠ ${msg}${line}</span>`;
+  const st = document.getElementById('startScreen');
+  if (st) st.classList.remove('hide');
+});
+window.addEventListener('unhandledrejection', (ev) => {
+  const msg = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'Promise error';
+  const el = document.getElementById('loadStatus');
+  if (el) el.innerHTML = `<span class="miss">⚠ ${msg}</span>`;
+});
 
 /* ==================== VIEWPORT & SAFE STORAGE ==================== */
 function syncVH(){
@@ -3255,7 +3268,7 @@ function drawUnit(ctx, u){
 
     // Split-zone grounded stride: lower legs (bottom 34%) gently shear back-and-forth while feet stay anchored at y=0,
     // upper torso glides smoothly forward with subtle natural lean & shoulder sway!
-    const splitSrcY = Math.floor(img.height * 0.66);
+    const splitSrcY = Math.floor(pImg.height * 0.66);
     const splitDstH = targetH * 0.66;
     const legDstH = targetH - splitDstH;
 
@@ -4903,11 +4916,17 @@ document.getElementById('minimapCanvas').addEventListener('pointerdown', e => {
 
 function beginGame(mode, loadSaved){
   document.getElementById('startScreen').classList.add('hide');
-  if(loadSaved && tryLoadSaved()){
-    showToast('🏛 Welcome back! Saved 4× empire restored.');
-  } else {
+  try {
+    if(loadSaved && tryLoadSaved()){
+      showToast('🏛 Welcome back! Saved 4× empire restored.');
+      return;
+    }
     generateWorld(mode); checkMissions(); saveGame(true);
     showToast('🦅 Welcome to Roma Imperium (4× Settlers World)!');
+  } catch(e){
+    SafeStore.del(SAVE_KEY);
+    generateWorld(mode);
+    showToast('Recovered fresh empire after load error');
   }
 }
 document.getElementById('btnContinue').onclick = () => beginGame('pax', true);

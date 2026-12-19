@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#14100b">
-<title>ROMA IMPERIUM — Complete Edition</title>
+<title>ROMA IMPERIUM — Frontier Visuals Edition</title>
 <style>
 :root{
   --vh:1vh;
@@ -368,7 +368,7 @@ html,body{
 <div class="modal-bg" id="settingsModal">
   <div class="modal">
     <div class="drw-head">
-      <h2 style="margin:0">⚙ Photorealistic Artwork Status (40 Assets)</h2>
+      <h2 style="margin:0">⚙ Photorealistic Artwork Status (55 Assets)</h2>
       <button class="x-btn" onclick="closeModals()">✕</button>
     </div>
     <p style="margin-top:0;font-size:12px;color:var(--muted)">Upload any missing PNG/JPG files to your GitHub repo root (lowercase or capitalized both work automatically).</p>
@@ -387,7 +387,7 @@ html,body{
   <div class="start-card">
     <div class="eagle">🦅</div>
     <h1>ROMA IMPERIUM</h1>
-    <div class="start-sub">Complete Edition • 28 Roman Buildings • 6 Legions • Barbarian Raids • 4× World</div>
+    <div class="start-sub">Frontier Visuals Edition • Upgraded Units, Ships, Sand, Waterfall &amp; Barbarian Camps</div>
     <div id="loadStatus">Loading photorealistic Mediterranean artwork...</div>
     <button class="start-btn cont" id="btnContinue">▶ CONTINUE SAVED EMPIRE</button>
     <button class="start-btn" id="btnStartPax">🏛 PAX ROMANA (Peaceful World-Builder)</button>
@@ -1639,7 +1639,23 @@ const ASSET_KEYS = [
   {key:'baths',         label:'Thermae Baths',    type:'sprite'},
   {key:'stables',       label:'Cavalry Stables',  type:'sprite'},
   {key:'siege',         label:'Siege Workshop',   type:'sprite'},
-  {key:'colosseum',     label:'Colosseum Wonder', type:'sprite'}
+  {key:'colosseum',     label:'Colosseum Wonder', type:'sprite'},
+  // Frontier Visuals Pack (15 NEW)
+  {key:'unit_equites',    label:'Roman Equites',    type:'unit'},
+  {key:'unit_onager',     label:'Onager Catapult',  type:'sprite'},
+  {key:'unit_praetorian', label:'Praetorian Guard', type:'unit'},
+  {key:'ship_merchant',   label:'Corbita Merchant', type:'sprite'},
+  {key:'ship_fisherman',  label:'Fishing Boat',     type:'sprite'},
+  {key:'pack_mule',       label:'Pack Mule',        type:'unit'},
+  {key:'waterfall',       label:'Waterfall Cliff',  type:'sprite'},
+  {key:'terrain_sand',    label:'Mediterranean Sand',type:'tex'},
+  {key:'unit_barbarian',  label:'Barbarian Warrior',type:'unit'},
+  {key:'barb_halla',      label:"Chieftain's Hall", type:'sprite'},
+  {key:'barb_roundhouse', label:'Wattle Roundhouse',type:'sprite'},
+  {key:'barb_palisade',   label:'Timber Palisade',  type:'sprite'},
+  {key:'barb_bloomery',   label:'Bloomery Smithy',  type:'sprite'},
+  {key:'barb_muster',     label:'Raider Muster Camp',type:'sprite'},
+  {key:'barb_nemeton',    label:'Sacred Nemeton',   type:'sprite'}
 ];
 
 const ASSETS = {};
@@ -1776,14 +1792,14 @@ function loadOneAsset(meta){
         resolve(true);
       };
       img.onerror = tryNext;
-      img.src = url + '?v=m4';
+      img.src = url + '?v=m5';
     };
     tryNext();
   });
 }
 
 /* ==================== PHOTOREALISTIC BASALT COBBLESTONE ROAD TEXTURE ==================== */
-let grassPatternCanvas = null, rockPatternCanvas = null, waterPatternCanvas = null, roadPatternCanvas = null;
+let grassPatternCanvas = null, rockPatternCanvas = null, waterPatternCanvas = null, roadPatternCanvas = null, sandPatternCanvas = null;
 
 function buildBasaltRoadTexture(){
   const c = document.createElement('canvas');
@@ -1831,6 +1847,7 @@ function preparePatterns(){
   grassPatternCanvas = makeTile('terrain_grass', 256);
   rockPatternCanvas = makeTile('terrain_rock', 256);
   waterPatternCanvas = makeTile('terrain_water', 256);
+  sandPatternCanvas = makeTile('terrain_sand', 256);
   roadPatternCanvas = buildBasaltRoadTexture();
 }
 
@@ -2104,6 +2121,7 @@ const world = {
   decor: [],
   veins: [],
   boats: [],
+  packMules: [],
   particles: [],
   birds: [],
   nextId: 1,
@@ -2382,6 +2400,7 @@ function generateWorld(mode){
   world.decor = [];
   world.veins = [];
   world.boats = [];
+  world.packMules = [];
   world.particles = [];
   world.birds = [];
   world.nextId = 1;
@@ -2780,7 +2799,7 @@ function getChunkCanvas(cx, cy){
         x.fill();
         x.globalAlpha = 1;
       } else if(t === 2){
-        x.fillStyle = '#d8c292';
+        x.fillStyle = sandPatternCanvas ? x.createPattern(sandPatternCanvas, 'repeat') : '#d8c292';
         x.fill();
         if(grassPat){ x.globalAlpha = 0.22; x.fillStyle = grassPat; x.fill(); x.globalAlpha = 1; }
       } else {
@@ -2958,6 +2977,12 @@ function drawLiveWaterBackground(ctx, W, H){
 function drawWaterfall(ctx){
   const pTop = gridToScreen(116.5, 25.0, 28);
   const pBot = gridToScreen(116.5, 28.0, 0);
+  if(ASSETS.waterfall){
+    const w = 156, h = w * (ASSETS.waterfall.height / ASSETS.waterfall.width);
+    ctx.save();
+    ctx.drawImage(ASSETS.waterfall, pBot.x - w*0.5, pBot.y - h*0.72, w, h);
+    ctx.restore();
+  }
   const t = world.time;
   ctx.save();
   const grad = ctx.createLinearGradient(pTop.x, pTop.y, pBot.x, pBot.y);
@@ -3179,7 +3204,11 @@ function drawUnit(ctx, u){
 
   ctx.translate(p.x, p.y);
 
-  if(u.role === 'onager'){
+  if(u.role === 'onager' && ASSETS.unit_onager){
+    const tW = 54, tH = tW * (ASSETS.unit_onager.height / ASSETS.unit_onager.width);
+    if(u.facing < 0) ctx.scale(-1, 1);
+    ctx.drawImage(ASSETS.unit_onager, -tW*0.5, -tH + 6, tW, tH);
+  } else if(u.role === 'onager'){
     // Detailed Roman Onager Torsion Catapult
     if(u.facing < 0) ctx.scale(-1, 1);
     ctx.fillStyle = '#5c3c20'; ctx.strokeStyle = '#2d1b0c'; ctx.lineWidth = 1.4;
@@ -3214,13 +3243,17 @@ function drawUnit(ctx, u){
     ctx.fillStyle = '#9e1c1c'; ctx.fillRect(-6, -20 + subtleShiftY, 12, 7);
     ctx.strokeStyle = '#f0ca65'; ctx.lineWidth = 1; ctx.strokeRect(-6, -20 + subtleShiftY, 12, 7);
     // Rider sprite mounted cleanly on horseback
-    if(img){
+    if(ASSETS.unit_equites){
+      const eH = 44, eW = eH * (ASSETS.unit_equites.width / ASSETS.unit_equites.height);
+      ctx.drawImage(ASSETS.unit_equites, -eW*0.5, -eH + 4, eW, eH);
+    } else if(img){
       const rH = 29, rW = rH * (img.width / img.height);
       ctx.drawImage(img, 0, 0, img.width, Math.floor(img.height * 0.72), -rW*0.5, -40 + subtleShiftY, rW, rH * 0.78);
     }
   } else if(img){
+    const pImg = (u.role === 'praetorian' && ASSETS.unit_praetorian) ? ASSETS.unit_praetorian : img;
     const targetH = (u.role === 'praetorian') ? 45 : (u.role === 'legionary' || u.role === 'archer' ? 41 : (u.role === 'velites' ? 36 : 38));
-    const targetW = targetH * (img.width / img.height);
+    const targetW = targetH * (pImg.width / pImg.height);
     if(u.facing < 0) ctx.scale(-1, 1);
 
     // Split-zone grounded stride: lower legs (bottom 34%) gently shear back-and-forth while feet stay anchored at y=0,
@@ -3232,14 +3265,14 @@ function drawUnit(ctx, u){
     // 1. Lower legs (feet firmly grounded at y = +2)
     ctx.save();
     ctx.transform(1, 0, strideSin * 0.14, 1, 0, 0);
-    ctx.drawImage(img, 0, splitSrcY, img.width, img.height - splitSrcY, -targetW*0.5, -legDstH + 2, targetW, legDstH);
+    ctx.drawImage(pImg, 0, splitSrcY, pImg.width, pImg.height - splitSrcY, -targetW*0.5, -legDstH + 2, targetW, legDstH);
     ctx.restore();
 
     // 2. Upper torso & head (smooth forward walking glide, no bounce!)
     ctx.save();
     ctx.translate(strideSin * 0.7, -legDstH + 2 + subtleShiftY);
     ctx.rotate(moving ? 0.032 + strideSin * 0.018 : 0);
-    ctx.drawImage(img, 0, 0, img.width, splitSrcY + 2, -targetW*0.5, -splitDstH, targetW, splitDstH + 1);
+    ctx.drawImage(pImg, 0, 0, pImg.width, splitSrcY + 2, -targetW*0.5, -splitDstH, targetW, splitDstH + 1);
     ctx.restore();
   } else {
     // Grounded fallback human (used for Barbarian raiders or missing PNGs)
@@ -3326,6 +3359,18 @@ function drawProjectiles(ctx){
 
 function drawBoat(ctx, boat){
   const p = gridToScreen(boat.gx, boat.gy, 0);
+  const bob = Math.sin(world.time * 2.3 + boat.phase) * 2.2;
+  const sImg = boat.kind === 'fish' ? (ASSETS.ship_fisherman || ASSETS.ship_merchant) : (ASSETS.ship_merchant || ASSETS.ship_fisherman);
+  if(sImg){
+    const w = boat.kind === 'fish' ? 54 : 74;
+    const h = w * (sImg.height / sImg.width);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(240,252,255,0.38)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, w*0.36, w*0.14, 0, 0, Math.PI*2); ctx.stroke();
+    ctx.drawImage(sImg, p.x - w*0.5, p.y - h*0.65 + bob, w, h);
+    ctx.restore();
+    return;
+  }
   const bob = Math.sin(world.time * 2.3 + boat.phase) * 2.2;
   ctx.save();
   ctx.translate(p.x, p.y + bob);
@@ -3730,6 +3775,24 @@ function updateSim(dt){
   }
   world.units = world.units.filter(u => u.hp > 0);
 
+  if(world.roadSys && world.buildings.length > 1 && world.packMules.length < Math.min(8, Math.floor(world.buildings.length / 2))){
+    if(Math.random() < dt * 0.25){
+      const bA = world.buildings[Math.floor(Math.random()*world.buildings.length)];
+      const bB = world.buildings[Math.floor(Math.random()*world.buildings.length)];
+      if(bA !== bB && world.roadSys.isDonkeyEligible(bA.gx, bA.gy)){
+        world.packMules.push({id:world.nextId++, gx:bA.gx+0.5, gy:bA.gy+0.5, tx:bB.gx+0.5, ty:bB.gy+0.5, facing:1});
+      }
+    }
+  }
+  for(let m=world.packMules.length-1; m>=0; m--){
+    const mule = world.packMules[m];
+    const dx = mule.tx - mule.gx, dy = mule.ty - mule.gy, d = Math.hypot(dx, dy);
+    if(d < 0.4){ world.packMules.splice(m, 1); continue; }
+    const sp = 1.65 * (world.roadSys ? world.roadSys.getSpeedMultiplier(Math.floor(mule.gx), Math.floor(mule.gy)) : 1.15);
+    mule.gx += (dx/d)*sp*dt; mule.gy += (dy/d)*sp*dt;
+    if(Math.abs(dx-dy) > 0.05) mule.facing = (dx-dy) >= 0 ? 1 : -1;
+  }
+
   for(const boat of world.boats){
     boat.phase += dt * 0.42;
     const tx = boat.homeX + Math.sin(boat.phase) * 5.2;
@@ -3875,7 +3938,15 @@ function render(){
     const p = gridToScreen(bb.tx, bb.ty, getElev(Math.floor(bb.tx), Math.floor(bb.ty)));
     if(p.x < minWX-220 || p.x > maxWX+220 || p.y < minWY-220 || p.y > maxWY+220) continue;
     drawList.push({depth: bb.tx + bb.ty + 1.1, fn: () => {
-      drawBarbarianBuilding(ctx, BARB_SPRITES, bb, p.x, p.y, world.time);
+      const bKeyMap = {halla:'barb_halla', roundhouse:'barb_roundhouse', palisade:'barb_palisade', bloomery:'barb_bloomery', muster_camp:'barb_muster', nemeton:'barb_nemeton'};
+      const bImg = ASSETS[bKeyMap[bb.type]];
+      if(bImg){
+        const bw = (bb.type==='halla'||bb.type==='nemeton'||bb.type==='muster_camp') ? 148 : 108;
+        const bh = bw * (bImg.height / bImg.width);
+        ctx.drawImage(bImg, p.x - bw*0.5, p.y - bh*0.72, bw, bh);
+      } else {
+        drawBarbarianBuilding(ctx, BARB_SPRITES, bb, p.x, p.y, world.time);
+      }
       if(bb.hp < bb.maxHp && bb.hp > 0){
         const bw = 42, r = Math.max(0, bb.hp / bb.maxHp);
         ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(p.x - bw/2, p.y - 76, bw, 5);
@@ -3891,7 +3962,7 @@ function render(){
       const detected = world.barbCtrl.isDetectedByRome(bu);
       const inForest = getTreeDensityAt(bu.x, bu.y) >= 0.65;
       if(!detected && inForest) continue;
-      drawList.push({depth: bu.x + bu.y + 0.30, fn: () => drawBarbarianUnit(ctx, bu, p.x, p.y, world.time)});
+      drawList.push({depth: bu.x + bu.y + 0.30, fn: () => (ASSETS.unit_barbarian ? (()=>{ const uW=34, uH=uW*(ASSETS.unit_barbarian.height/ASSETS.unit_barbarian.width); ctx.drawImage(ASSETS.unit_barbarian, p.x-uW*0.5, p.y-uH+3, uW, uH); })() : drawBarbarianUnit(ctx, bu, p.x, p.y, world.time))});
     }
     for(const cr of world.barbCtrl.droppedCrates){
       const p = gridToScreen(cr.tx, cr.ty, getElev(Math.floor(cr.tx), Math.floor(cr.ty)));
@@ -3908,6 +3979,21 @@ function render(){
     }
   }
 
+  for(const mule of world.packMules){
+    const mp = gridToScreen(mule.gx, mule.gy, getElev(Math.floor(mule.gx), Math.floor(mule.gy)));
+    if(mp.x < minWX-60 || mp.x > maxWX+60 || mp.y < minWY-60 || mp.y > maxWY+60) continue;
+    drawList.push({depth: mule.gx + mule.gy + 0.24, fn: () => {
+      if(ASSETS.pack_mule){
+        const mw = 30, mh = mw * (ASSETS.pack_mule.height / ASSETS.pack_mule.width);
+        ctx.save();
+        if(mule.facing < 0){ ctx.translate(mp.x, mp.y); ctx.scale(-1,1); ctx.drawImage(ASSETS.pack_mule, -mw*0.5, -mh+4, mw, mh); }
+        else ctx.drawImage(ASSETS.pack_mule, mp.x-mw*0.5, mp.y-mh+4, mw, mh);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#8b6c4c'; ctx.fillRect(mp.x-5, mp.y-8, 10, 6);
+      }
+    }});
+  }
   for(const boat of world.boats){
     drawList.push({depth: boat.gx + boat.gy + 0.2, fn: () => drawBoat(ctx, boat)});
   }

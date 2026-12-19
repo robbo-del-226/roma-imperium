@@ -58,6 +58,22 @@ html,body{
   font-family:Georgia,serif;font-style:italic;font-size:16px;
 }
 
+/* MULTI-HOUR ERA / GRACE / RALLY CHIP */
+#hudMeta{
+  position:fixed;top:calc(96px + var(--sat));left:calc(8px + var(--sal));
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;z-index:18;
+  background:var(--panel);border:1px solid var(--border);border-radius:10px;
+  padding:4px 9px;font-size:10.5px;color:var(--ink);max-width:275px;
+  backdrop-filter:blur(6px);box-shadow:0 4px 12px rgba(0,0,0,.38);
+}
+#hudMeta b{color:var(--gold-hi)}
+.slot-row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.era-badge{
+  display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:800;
+  background:linear-gradient(180deg,#b07d24,#6e4710);border:1px solid var(--gold-hi);color:#fff;
+  letter-spacing:.4px;margin-right:4px;
+}
+
 /* OBJECTIVE CHIP */
 #goalChip{
   position:fixed;top:calc(48px + var(--sat));left:calc(8px + var(--sal));
@@ -285,6 +301,10 @@ html,body{
   <div class="gt" id="goalStep">SENATE DECREE 1/8</div>
   <div class="gd" id="goalText">Build a Woodcutter, Forester, or Sawmill to start your Settlers timber chain</div>
 </div>
+<div id="hudMeta">
+  <span id="graceChip" style="display:none;color:#8be9a8">🕊 <b id="graceVal">5:00</b></span>
+  <span id="waveChip" style="display:none;color:#ffd27d">⚔ Wave <b id="waveVal">0</b></span>
+</div>
 
 <div id="minimapBox"><canvas id="minimapCanvas" width="176" height="176"></canvas></div>
 <div id="raidAlert">📯 <span id="raidAlertTxt">BARBARIAN RAID IN 20s — TAP TO VIEW</span></div>
@@ -373,12 +393,43 @@ html,body{
     </div>
     <p style="margin-top:0;font-size:12px;color:var(--muted)">Upload any missing PNG/JPG files to your GitHub repo root (lowercase or capitalized both work automatically).</p>
     <div class="asset-list" id="assetStatusList"></div>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(232,196,104,.28)">
+      <div style="font-size:12px;font-weight:800;color:var(--gold-hi);margin-bottom:6px">⚔ Raid Frequency (Frontier)</div>
+      <div class="slot-row" id="raidFreqRow">
+        <button class="mini-btn" data-rf="peace">Peace (Off)</button>
+        <button class="mini-btn" data-rf="rare">Rare (Default)</button>
+        <button class="mini-btn" data-rf="standard">Standard</button>
+        <button class="mini-btn" data-rf="hardcore">Hardcore</button>
+      </div>
+      <div style="font-size:12px;font-weight:800;color:var(--gold-hi);margin:8px 0 6px">💾 Save Slots &amp; Map Seed</div>
+      <div class="slot-row" id="saveSlotRow">
+        <button class="mini-btn" data-slot="1">Slot 1</button>
+        <button class="mini-btn" data-slot="2">Slot 2</button>
+        <button class="mini-btn" data-slot="3">Slot 3</button>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">
+        <input id="seedInput" type="number" placeholder="Map Seed" style="width:120px;padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:#120d08;color:var(--gold-hi);font-size:12px">
+        <button class="mini-btn gold" id="btnSeedWorld">🌱 New Seeded World</button>
+      </div>
+    </div>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
       <button class="mini-btn" id="btnManualSave">💾 Save Now</button>
       <button class="mini-btn" id="btnReloadArt">🔄 Reload Art</button>
       <button class="mini-btn gold" id="btnTriggerRaid">📯 Summon Raid (25s)</button>
+      <button class="mini-btn" id="btnChronicle">🏆 Chronicle</button>
       <button class="mini-btn pri" id="btnResetWorld">🗑 New 4× World</button>
     </div>
+  </div>
+</div>
+
+<!-- CHRONICLE / VICTORY TRACKS MODAL -->
+<div class="modal-bg" id="chronicleModal">
+  <div class="modal">
+    <div class="drw-head">
+      <h2 style="margin:0">🏆 Imperial Chronicle &amp; Mastery Tracks</h2>
+      <button class="x-btn" onclick="closeModals()">✕</button>
+    </div>
+    <div id="chronicleBody" style="font-size:12.5px;line-height:1.5;color:var(--ink)"></div>
   </div>
 </div>
 
@@ -421,7 +472,10 @@ syncVH();
 window.addEventListener('resize', ()=>{ syncVH(); resizeCanvas(); });
 if(window.visualViewport) window.visualViewport.addEventListener('resize', ()=>{ syncVH(); resizeCanvas(); });
 
+let activeSlot = 1;
+const getSaveKey = (slot = activeSlot) => `roma_imperium_slot_${slot}_v2`;
 const SAVE_KEY = 'roma_imperium_m3_v1';
+let WORLD_SEED = 1337;
 const SafeStore = {
   mem: null,
   get(k){ try{ return localStorage.getItem(k); }catch(e){ return this.mem; } },
@@ -1441,7 +1495,7 @@ class BarbarianRaidController {
       if (camp.hp <= 0) continue;
 
       if (camp.state === 'IDLE') {
-        camp.raidMeter += dt * 1.4; // ~70s cadence between raids
+        camp.raidMeter += dt * 0.12; // Settlers II rare cadence
         if (camp.raidMeter >= 100) {
           camp.state = 'MUSTER';
           camp.musterTimer = 25.0;
@@ -2072,12 +2126,12 @@ const RANKS = [
 ];
 
 const ARMY_TYPES = {
-  velites:    {name:'Velites Skirmisher', cost:{food:18,gold:14,weapons:0}, hp:90,  atk:11, spd:2.05, range:1.5, desc:'Fast scout & light javelin fighter.'},
-  archer:     {name:'Sagittarius Archer', cost:{food:22,gold:20,weapons:1}, hp:105, atk:17, spd:1.55, range:7.6, ranged:true, desc:'Fires long-range parabolic arrows!'},
-  legionary:  {name:'Roman Legionary',    cost:{food:26,gold:24,weapons:1}, hp:165, atk:19, spd:1.42, range:1.5, desc:'Heavy infantry with Scutum & Gladius.'},
-  praetorian: {name:'Praetorian Guard',   cost:{food:38,gold:44,weapons:2}, hp:260, atk:30, spd:1.52, range:1.5, needsBlacksmith:true, desc:'Elite Imperial Guard (needs Blacksmith).'},
-  equites:    {name:'Equites Cavalry',    cost:{food:34,gold:38,weapons:1}, hp:210, atk:26, spd:2.65, range:1.6, needsStables:true, mounted:true, desc:'Rapid Roman horseman (needs Stables).'},
-  onager:     {name:'Onager Catapult',    cost:{food:20,gold:55,weapons:2}, hp:190, atk:48, spd:0.95, range:11.5, ranged:true, siege:true, needsSiege:true, desc:'Hurls heavy boulders — 2× vs Camps (needs Siege Yard).'}
+  velites:    {name:'Velites Skirmisher', cost:{food:18,gold:14,weapons:0}, hp:110, atk:13, spd:2.15, range:1.5, armor:0.15, desc:'Fast scout & flanker; closes distance on archers.'},
+  archer:     {name:'Sagittarius Archer', cost:{food:22,gold:20,weapons:1}, hp:78,  atk:11, spd:1.35, range:6.4, ranged:true, armor:0.0, desc:'Fragile ranged support; weak in melee & vs cavalry.'},
+  legionary:  {name:'Roman Legionary',    cost:{food:26,gold:24,weapons:1}, hp:210, atk:21, spd:1.50, range:1.5, armor:0.42, desc:'Scutum shield blocks ~42% of incoming arrows.'},
+  praetorian: {name:'Praetorian Guard',   cost:{food:38,gold:44,weapons:2}, hp:310, atk:32, spd:1.60, range:1.5, armor:0.52, needsBlacksmith:true, desc:'Elite guard; heavy arrow & melee mitigation.'},
+  equites:    {name:'Equites Cavalry',    cost:{food:34,gold:38,weapons:1}, hp:245, atk:30, spd:2.85, range:1.6, armor:0.30, needsStables:true, mounted:true, desc:'Fast shock cavalry; 1.65× damage vs archers.'},
+  onager:     {name:'Onager Catapult',    cost:{food:20,gold:55,weapons:2}, hp:210, atk:48, spd:0.95, range:11.5, ranged:true, siege:true, armor:0.45, needsSiege:true, desc:'Hurls heavy boulders — 2× vs Camps (needs Siege Yard).'}
 };
 function isRomanSoldier(u){
   return u && u.team === 'rome' && !!ARMY_TYPES[u.role];
@@ -2098,7 +2152,8 @@ const MISSIONS = [
 
 /* ==================== DETERMINISTIC NOISE ==================== */
 function hash2(x, y){
-  let n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+  const s = (WORLD_SEED % 997) * 1.37;
+  let n = Math.sin((x + s) * 127.1 + (y - s) * 311.7) * 43758.5453123;
   return n - Math.floor(n);
 }
 function vnoise(x, y){
@@ -2139,6 +2194,15 @@ const world = {
   barbCtrl: null,
   raidBeacon: null, // {tx, ty, timer}
   festivalTimer: 0, // 45s Colosseum Gladiatorial Games surge!
+  stance: 'guard', // 'guard' | 'hold' | 'retreat'
+  graceTimer: 0, // Build-up grace period in Frontier mode
+  raidFreq: 'rare', // 'peace' | 'rare' | 'standard' | 'hardcore'
+  rallyPoint: null, // {gx, gy}
+  raidWave: 0,
+  raidsSurvived: 0,
+  campsCleared: 0,
+  era: 1,
+  seed: 1337,
   mountains: [],
   decor: [],
   veins: [],
@@ -2298,6 +2362,7 @@ function syncBarbSimBridge(){
     romanUnits: world.units.filter(u => u.team === 'rome' && u.hp > 0),
     romanFlags: world.romanFlags,
     onAlert: (ev) => {
+      world.raidWave = (world.raidWave || 0) + 1;
       world.raidBeacon = { tx: ev.tx, ty: ev.ty, timer: ev.secondsRemaining || 20 };
       const el = document.getElementById('raidAlert');
       document.getElementById('raidAlertTxt').textContent = `BARBARIAN RAID IN ${Math.ceil(world.raidBeacon.timer)}s — TAP TO VIEW`;
@@ -2416,6 +2481,14 @@ function generateWorld(mode){
   world.romanFlags = [];
   world.raidBeacon = null;
   world.festivalTimer = 0;
+  world.stance = 'guard';
+  world.graceTimer = (world.mode === 'frontier') ? 600 : 0;
+  world.rallyPoint = null;
+  world.raidWave = 0;
+  world.raidsSurvived = 0;
+  world.campsCleared = 0;
+  world.era = 1;
+  world.seed = WORLD_SEED;
   document.getElementById('raidAlert').classList.remove('show');
   world.trees = [];
   world.mountains = [];
@@ -2649,9 +2722,10 @@ function addBuilding(type, gx, gy, free=false){
       spawnUnit('citizen', gx + 0.5 + k*0.6, gy + sz + 0.4, rnames[(world.nextId+k)%rnames.length]);
     }
   }
-  if(type === 'harbour'){
+  if(type === 'harbour' || type === 'fisherman'){
     world.boats.push({
       id: world.nextId++,
+      kind: type === 'fisherman' ? 'fish' : 'merchant',
       gx: gx + 1.5, gy: Math.min(MAP_H-4, gy + 3.5),
       homeX: gx + 1.5, homeY: Math.min(MAP_H-4, gy + 3.5),
       phase: Math.random()*6.28
@@ -3444,6 +3518,7 @@ function damageBarbarianBuilding(bb, dmg){
     if(world.barbCtrl) world.barbCtrl.camps = world.barbCtrl.camps.filter(c => c.id !== bb.id);
     if(world.ruinMgr) world.ruinMgr.spawnRuin(bb.tx, bb.ty, 'barbarian', 0);
     world.res.gold += 50;
+    world.campsCleared = (world.campsCleared || 0) + 1;
     spawnFloatText(bb.tx, bb.ty, '+50 🪙 Razed!', '#ffe066');
     showToast(`🔥 Destroyed ${BARB_BUILDINGS[bb.type]?.name || 'Barbarian Camp'}! +50 Gold bounty!`);
     updateHUD();
@@ -3563,9 +3638,27 @@ function updateSim(dt){
   // Update Dynamic Roads, Ruins, Barbarian Raid Controller & Raid Countdown Banner
   if(world.roadSys) world.roadSys.updateDecay(dt);
   if(world.ruinMgr) world.ruinMgr.update(dt);
+  if(world.graceTimer > 0){
+    world.graceTimer = Math.max(0, world.graceTimer - dt);
+  }
   if(world.barbCtrl){
     syncBarbSimBridge();
-    world.barbCtrl.update(dt);
+    if(world.graceTimer <= 0){
+      // Scale dt down to 0.42x so 3 camps don't chain-raid every few seconds
+      const rm = getRaidMult();
+      if(rm > 0) world.barbCtrl.update(dt * rm);
+    }
+  }
+  if(world.rallyPoint){
+    const rp = gridToScreen(world.rallyPoint.gx + 0.5, world.rallyPoint.gy + 0.5, getElev(world.rallyPoint.gx, world.rallyPoint.gy));
+    ctx.save();
+    ctx.strokeStyle = '#3b2b18'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(rp.x, rp.y); ctx.lineTo(rp.x, rp.y - 30); ctx.stroke();
+    ctx.fillStyle = '#d63434';
+    ctx.beginPath(); ctx.moveTo(rp.x, rp.y - 30); ctx.lineTo(rp.x + 18, rp.y - 24); ctx.lineTo(rp.x, rp.y - 18); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffd54f'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('RALLY', rp.x, rp.y - 34);
+    ctx.restore();
   }
   if(world.raidBeacon){
     world.raidBeacon.timer -= dt;
@@ -3616,7 +3709,11 @@ function updateSim(dt){
         if(bb) damageBarbarianBuilding(bb, pr.dmg);
       } else {
         const victim = world.units.find(u => u.id === pr.targetId);
-        if(victim && victim.hp > 0) victim.hp -= pr.dmg;
+        if(victim && victim.hp > 0){
+          const arm = (ARMY_TYPES[victim.role] && ARMY_TYPES[victim.role].armor) || 0;
+          const mult = pr.isBoulder ? (1 - arm * 0.45) : (1 - arm);
+          victim.hp -= Math.max(2, pr.dmg * Math.max(0.25, mult));
+        }
       }
     }
   }
@@ -3627,7 +3724,7 @@ function updateSim(dt){
     const chieftain = band.units.find(u => u.archetype === 'chieftain' && u.hp > 0) || null;
     for(const bu of band.units){
       if(bu.hp <= 0) continue;
-      let nearRome = null, bestRD = (BARB_UNIT_STATS[bu.archetype]?.range || 1) + 4.5;
+      let nearRome = null, bestRD = (BARB_UNIT_STATS[bu.archetype]?.range || 1) + 1.2;
       for(const ru of world.units){
         if(ru.team !== 'rome' || ru.hp <= 0) continue;
         if(ru.role === 'citizen' || ru.role === 'geologist') continue;
@@ -3666,21 +3763,31 @@ function updateSim(dt){
   for(const u of world.units){
     if(u.hp <= 0) continue;
 
-    if(isRomanSoldier(u) || u.team === 'enemy'){
-      let nearest = null, nearKind = 'unit', bestD = u.ranged ? 10.5 : 8.5;
+    if((isRomanSoldier(u) && world.stance !== 'hold') || u.team === 'enemy'){
+      if(isRomanSoldier(u) && world.stance === 'retreat'){
+        const forum = world.buildings.find(b => b.type === 'forum');
+        if(forum){
+          u.tx = forum.gx + 2.5 + ((u.id % 5) - 2) * 1.1;
+          u.ty = forum.gy + 2.8 + (Math.floor((u.id % 5) / 3)) * 1.1;
+        }
+      }
+      const isRome = u.team === 'rome';
+      const contactRange = isRome ? (u.ranged ? 3.2 : 2.1) : (u.ranged ? 5.5 : 3.2);
+      const allowAutoChase = !isRome || Boolean(u.manualOrder);
+      let nearest = null, nearKind = 'unit', bestD = allowAutoChase ? (u.ranged ? 9.5 : 7.0) : contactRange;
       for(const other of world.units){
         if(other.hp <= 0 || other.team === u.team) continue;
         const d = Math.hypot(other.gx - u.gx, other.gy - u.gy);
         if(d < bestD){ bestD = d; nearest = other; nearKind = 'unit'; }
       }
-      if(u.team === 'rome'){
+      if(isRome){
         for(const bu of barbUnits){
-          if(bu.hp <= 0 || !world.barbCtrl.isDetectedByRome(bu)) continue;
+          if(bu.hp <= 0) continue;
           const d = Math.hypot(bu.x - u.gx, bu.y - u.gy);
           if(d < bestD){ bestD = d; nearest = bu; nearKind = 'barb'; }
         }
-        if(!nearest){
-          let bBestD = u.ranged ? 10.0 : 7.5;
+        if(!nearest && u.manualOrder){
+          let bBestD = u.ranged ? 9.5 : 6.5;
           for(const bb of world.barbBuildings){
             if(bb.hp <= 0) continue;
             const d = Math.hypot(bb.tx - u.gx, bb.ty - u.gy);
@@ -3704,7 +3811,8 @@ function updateSim(dt){
             u.taskTimer = 0;
             const bonus = (u.team === 'rome') ? armyAtkMult : 1.0;
             const siegeBonus = (u.siege && nearKind === 'barb_bldg') ? 2.0 : 1.0;
-            const dmg = u.atk * bonus * siegeBonus;
+            const cavBonus = (u.mounted && nearKind === 'unit' && nearest.role === 'archer') ? 1.65 : 1.0;
+            const dmg = u.atk * bonus * siegeBonus * cavBonus;
             if(u.ranged){
               fireArrow(u.gx, u.gy, nearest, dmg, nearKind, !!u.siege);
             } else if(nearKind === 'barb'){
@@ -4241,11 +4349,18 @@ function handleMapTap(sx, sy){
 
   if(world.placeMode){
     if(world.placeMode.mode === 'prospect'){ sendGeologistTo(gx, gy); return; }
+    if(world.placeMode.mode === 'rally'){
+      world.rallyPoint = {gx, gy};
+      showToast('📍 Rally Flag set! New recruits & retreating troops gather here.');
+      cancelPlaceMode();
+      return;
+    }
     if(world.placeMode.mode === 'march'){
       const army = world.units.filter(u => isRomanSoldier(u));
       army.forEach((u, idx) => {
         u.tx = gx + ((idx%4)-1.5)*1.15;
         u.ty = gy + Math.floor(idx/4)*1.15;
+        u.manualOrder = true;
       });
       showToast(`🦅 ${army.length} Roman soldiers marching!`);
       cancelPlaceMode();
@@ -4376,6 +4491,27 @@ function updateHUD(){
   document.getElementById('rWeapons').textContent = Math.floor(world.res.weapons);
   const pop = getPop();
   document.getElementById('rPop').textContent = `${pop.cur}/${pop.cap}`;
+  const gc = document.getElementById('graceChip');
+  const gv = document.getElementById('graceVal');
+  if(gc && gv){
+    if(world.mode === 'frontier' && world.graceTimer > 0){
+      gc.style.display = 'inline';
+      const s = Math.ceil(world.graceTimer);
+      gv.textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+    } else {
+      gc.style.display = 'none';
+    }
+  }
+  const wc = document.getElementById('waveChip');
+  const wv = document.getElementById('waveVal');
+  if(wc && wv){
+    if(world.mode === 'frontier' && world.raidWave > 0){
+      wc.style.display = 'inline';
+      wv.textContent = `${world.raidWave}`;
+    } else {
+      wc.style.display = 'none';
+    }
+  }
 }
 
 function checkMissions(){
@@ -4669,10 +4805,14 @@ function openArmyDrawer(){
 
   const body = document.getElementById('drwBody');
   let html = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;font-size:12px">
-    <span>Soldiers: <b style="color:var(--gold-hi)">${soldiers.length}</b> • Avg Rank: <b style="color:#ffd24c">★${avgRank}</b></span>
+    <span>Soldiers: <b style="color:var(--gold-hi)">${soldiers.length}</b> • Avg Rank: <b style="color:#ffd24c">★${avgRank}</b> • Stance: <b style="color:#ffe58f">${world.stance.toUpperCase()}</b>${world.graceTimer>0?` • Grace: <b>${Math.ceil(world.graceTimer)}s</b>`:''}</span>
     <div style="display:flex;gap:5px">
-      <button class="mini-btn gold" id="btnPromoteOne">⬆ Promote Next</button>
-      <button class="mini-btn pri" id="btnMarchAll">🚩 March Army</button>
+      <button class="mini-btn" id="btnStanceGuard">🛡 Guard</button>
+      <button class="mini-btn" id="btnStanceHold">✋ Hold</button>
+      <button class="mini-btn" id="btnRetreatForum">🏠 Retreat</button>
+      <button class="mini-btn gold" id="btnPromoteOne">⬆ Promote</button>
+      <button class="mini-btn" id="btnSetRally">📍 Rally</button>
+      <button class="mini-btn pri" id="btnMarchAll">🚩 March</button>
     </div>
   </div>`;
   if(!hasCastra){
@@ -4695,6 +4835,26 @@ function openArmyDrawer(){
   html += `</div>`;
   body.innerHTML = html;
 
+  const setStance = (st, msg) => {
+    world.stance = st;
+    if(st === 'hold'){
+      for(const u of soldiers){ u.tx = u.gx; u.ty = u.gy; }
+    } else if(st === 'retreat'){
+      const dest = world.rallyPoint || world.buildings.find(b => b.type === 'forum');
+      if(dest){
+        soldiers.forEach((u, i) => {
+          u.tx = dest.gx + 2.0 + ((i%5)-2)*1.1;
+          u.ty = dest.gy + 2.0 + Math.floor(i/5)*1.1;
+        });
+      }
+    }
+    showToast(msg);
+    openArmyDrawer();
+  };
+  document.getElementById('btnStanceGuard').onclick = () => setStance('guard', '🛡 Stance: Guard (short leash)');
+  document.getElementById('btnStanceHold').onclick = () => setStance('hold', '✋ Stance: Hold Fire / No Auto-Chase');
+  document.getElementById('btnRetreatForum').onclick = () => setStance('retreat', '🏠 Legions retreating to the Forum!');
+
   document.getElementById('btnPromoteOne').onclick = () => {
     const cand = soldiers.filter(u => u.rank < RANKS.length).sort((a,b)=>a.rank - b.rank)[0];
     if(!cand){ showToast('All soldiers are already max Rank 5 (Tribunus)!'); return; }
@@ -4704,6 +4864,15 @@ function openArmyDrawer(){
     } else {
       openArmyDrawer();
     }
+  };
+
+  document.getElementById('btnSetRally').onclick = () => {
+    document.getElementById('drawer').classList.remove('show');
+    world.placeMode = {mode:'rally'};
+    document.getElementById('placeInfo').textContent = 'Tap map to set Legions Rally Flag';
+    document.getElementById('btnPlaceOk').style.display = 'none';
+    document.getElementById('btnAutoGeo').style.display = 'none';
+    document.getElementById('placeBar').classList.add('show');
   };
 
   document.getElementById('btnMarchAll').onclick = () => {
@@ -4759,7 +4928,7 @@ function cancelPlaceMode(){
 function saveGame(silent=false){
   if(!world.ready) return;
   const payload = {
-    mode: world.mode, tod: world.tod, res: world.res, missionIdx: world.missionIdx,
+    mode: world.mode, tod: world.tod, res: world.res, missionIdx: world.missionIdx, raidFreq: world.raidFreq, seed: world.seed, era: world.era, rallyPoint: world.rallyPoint, raidWave: world.raidWave, campsCleared: world.campsCleared, graceTimer: world.graceTimer,
     cam: world.cam, nextId: world.nextId,
     buildings: world.buildings,
     bridges: world.bridges,
@@ -4772,18 +4941,26 @@ function saveGame(silent=false){
     barbBuildings: world.barbBuildings,
     barbCtrl: world.barbCtrl ? world.barbCtrl.serialize() : null
   };
-  SafeStore.set(SAVE_KEY, JSON.stringify(payload));
+  SafeStore.set(getSaveKey(), JSON.stringify(payload));
   if(!silent) showToast('💾 Empire saved safely!');
 }
 
 function tryLoadSaved(){
-  const raw = SafeStore.get(SAVE_KEY);
+  const raw = SafeStore.get(getSaveKey()) || SafeStore.get(SAVE_KEY);
   if(!raw) return false;
   try {
     const d = JSON.parse(raw);
     if(!d || !Array.isArray(d.buildings)) return false;
     generateWorld(d.mode || 'pax');
     world.tod = d.tod || 0;
+    world.raidFreq = d.raidFreq || 'rare';
+    world.seed = d.seed || WORLD_SEED;
+    WORLD_SEED = world.seed;
+    world.era = d.era || 1;
+    world.rallyPoint = d.rallyPoint || null;
+    world.raidWave = d.raidWave || 0;
+    world.campsCleared = d.campsCleared || 0;
+    if(typeof d.graceTimer === 'number') world.graceTimer = d.graceTimer;
     world.res = d.res || world.res;
     world.missionIdx = d.missionIdx || 0;
     world.nextId = d.nextId || 300;
@@ -4825,6 +5002,8 @@ function tryLoadSaved(){
 window.closeModals = () => {
   document.getElementById('guideModal').classList.remove('show');
   document.getElementById('settingsModal').classList.remove('show');
+  const cm = document.getElementById('chronicleModal');
+  if(cm) cm.classList.remove('show');
 };
 
 /* ==================== BUTTON BINDINGS ==================== */
@@ -4902,6 +5081,7 @@ document.getElementById('btnTriggerRaid').onclick = () => {
   }
   const camp = world.barbCtrl && world.barbCtrl.camps.find(c => c.hp > 0);
   if(camp){
+    world.graceTimer = 0;
     camp.state = 'IDLE';
     camp.raidMeter = 100;
     showToast('🔥 Barbarian Muster Camp bonfire flared! Carnyx horn in 5s...');
@@ -4922,6 +5102,53 @@ document.getElementById('minimapCanvas').addEventListener('pointerdown', e => {
   const p = gridToScreen(gx, gy, getElev(Math.floor(gx), Math.floor(gy)));
   world.cam.x = p.x; world.cam.y = p.y; clampCamera();
 });
+
+function openChronicle(){
+  closeModals();
+  const pop = getPop().cur;
+  const hasCol = world.buildings.some(b => b.type === 'colosseum');
+  const campsLeft = world.barbBuildings.filter(b => b.type === 'muster_camp' || b.type === 'halla').length;
+  const roads = world.roads ? Array.from(world.roads).filter(v => v > 0).length : 0;
+  document.getElementById('chronicleBody').innerHTML = `
+    <p><b>World:</b> Seed <b>${world.seed}</b> • Slot <b>${activeSlot}</b> • All buildings unlocked</p>
+    <ul>
+      <li><b>Population:</b> ${pop} • <b>Buildings:</b> ${world.buildings.length} • <b>Via Romana Tiles:</b> ${roads}</li>
+      <li><b>Economic Hegemony:</b> ${world.res.gold >= 500 ? '✅' : '⏳'} Hold 500+ Gold Coins (${Math.floor(world.res.gold)}/500)</li>
+      <li><b>Frontier Pacification:</b> ${campsLeft === 0 && world.mode === 'frontier' ? '✅' : '⏳'} Clear enemy strongholds (Cleared: ${world.campsCleared || 0}, Remaining: ${campsLeft})</li>
+      <li><b>Wonder Triumph:</b> ${hasCol ? '✅' : '⏳'} Build the Amphitheatrum Colosseum</li>
+      <li><b>Raids Survived / Waves:</b> ${world.raidWave || 0} waves faced (${world.raidFreq.toUpperCase()} cadence)</li>
+    </ul>
+    <p style="font-size:11.5px;color:var(--muted)">Tip: Switch Save Slots or enter a custom Map Seed in ⚙ Settings to replay different river/mountain layouts.</p>`;
+  document.getElementById('chronicleModal').classList.add('show');
+}
+document.getElementById('btnChronicle').onclick = openChronicle;
+
+document.querySelectorAll('#raidFreqRow button').forEach(btn => {
+  btn.onclick = () => {
+    world.raidFreq = btn.dataset.rf;
+    showToast(`⚔ Raid Frequency set to: ${btn.textContent}`);
+    saveGame(true);
+  };
+});
+document.querySelectorAll('#saveSlotRow button').forEach(btn => {
+  btn.onclick = () => {
+    activeSlot = Number(btn.dataset.slot);
+    if(tryLoadSaved()){
+      showToast(`💾 Loaded Save Slot ${activeSlot}`);
+    } else {
+      showToast(`💾 Active slot switched to Slot ${activeSlot} (empty — save anytime)`);
+    }
+    closeModals();
+  };
+});
+document.getElementById('btnSeedWorld').onclick = () => {
+  const val = parseInt(document.getElementById('seedInput').value, 10);
+  WORLD_SEED = Number.isFinite(val) ? Math.abs(val) : Math.floor(Math.random()*99999);
+  closeModals();
+  generateWorld(world.mode);
+  saveGame(true);
+  showToast(`🌱 Generated new 4× Empire (Seed #${WORLD_SEED})!`);
+};
 
 function beginGame(mode, loadSaved){
   document.getElementById('startScreen').classList.add('hide');

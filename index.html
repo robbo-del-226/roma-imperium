@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#14100b">
-<title>ROMA IMPERIUM — Settlers Edition (Milestone 3)</title>
+<title>ROMA IMPERIUM — Complete Edition</title>
 <style>
 :root{
   --vh:1vh;
@@ -77,6 +77,22 @@ html,body{
 }
 #minimapBox.show{display:block}
 #minimapCanvas{width:100%;height:100%;display:block;cursor:pointer}
+
+/* RAID TELEGRAPH ALERT BANNER */
+#raidAlert{
+  position:fixed;top:calc(52px + var(--sat));left:50%;transform:translateX(-50%);
+  display:none;align-items:center;gap:8px;z-index:46;cursor:pointer;
+  background:linear-gradient(180deg,rgba(155,26,22,0.96),rgba(88,12,10,0.96));
+  border:1.5px solid #ffd56b;border-radius:22px;padding:7px 14px;
+  color:#fff6dc;font-size:12px;font-weight:800;letter-spacing:.3px;
+  box-shadow:0 8px 28px rgba(0,0,0,.72),0 0 18px rgba(235,68,38,.55);
+  animation:raidPulse 1.1s infinite ease-in-out;max-width:92vw;white-space:nowrap;
+}
+#raidAlert.show{display:flex}
+@keyframes raidPulse{
+  0%,100%{transform:translateX(-50%) scale(1)}
+  50%{transform:translateX(-50%) scale(1.035)}
+}
 
 /* TOAST */
 #toast{
@@ -257,6 +273,7 @@ html,body{
     <div class="res-pill" title="Population">👥<span class="v" id="rPop">9/16</span></div>
   </div>
   <div class="top-btns">
+    <button class="ico-btn" id="btnAudio" title="Sound Effects">🔊</button>
     <button class="ico-btn" id="btnLighting" title="Time of Day">☀</button>
     <button class="ico-btn info-glow" id="btnGuide" title="Roman Codex & Tips">i</button>
     <button class="ico-btn" id="btnSave" title="Save Empire">💾</button>
@@ -270,6 +287,7 @@ html,body{
 </div>
 
 <div id="minimapBox"><canvas id="minimapCanvas" width="176" height="176"></canvas></div>
+<div id="raidAlert">📯 <span id="raidAlertTxt">BARBARIAN RAID IN 20s — TAP TO VIEW</span></div>
 <div id="toast"></div>
 
 <!-- PLACEMENT CONFIRM BAR -->
@@ -332,6 +350,15 @@ html,body{
           <li><b>Watchtowers</b> and <b>Fortresses</b> expand your gold Roman borders and automatically fire defensive arrows at approaching raiders.</li>
         </ul>
       </li>
+      <li><b>Barbarian Tribes &amp; 25s Telegraphed Raids (Frontier Mode):</b>
+        <ul>
+          <li>Three fortified Barbarian settlements (<i>Chieftain's Hall, Roundhouses, Timber Palisades, Bloomeries, Sacred Groves, Muster Camps</i>) lie across the Eastern River &amp; Northern Pass.</li>
+          <li>When a Muster Camp prepares a raid, its <b>signal bonfire flares at 25s</b> and a synthesized <b>bronze Carnyx war-horn</b> sounds at 20s with a pulsing border alert banner (tap to jump to the threatened border!).</li>
+          <li><b>Forest Stealth &amp; Ambush:</b> Barbarians (<i>Skirmishers, Levies, Oathsworn, Woad Fanatics, Chieftains</i>) stay hidden in dense forests until within 4 tiles and deal <b>+35% ambush damage</b> on their first strike.</li>
+          <li><b>Loot &amp; Ruins:</b> Slain plunderers drop recoverable resource crates. Destroyed buildings leave persistent <b>Burned/Crumbled Ruins</b>—tap Roman ruins to salvage <b>30% Stone</b>!</li>
+        </ul>
+      </li>
+      <li><b>Dynamic Via Romana Roads:</b> Busy paths walked by your citizens and soldiers automatically evolve from <b>Dirt → Packed Gravel (1.15×) → Permanent Flagstone (1.30×)</b>. Built basalt roads grant <b>1.50×</b> speed.</li>
       <li><b>Bridges &amp; Basalt Roads:</b> Lay continuous Roman basalt flagstone <b>Via Romana</b> roads (+50% walking speed) and build new <b>Roman Stone Arch Bridges</b> across the Eastern River.</li>
     </ul>
   </div>
@@ -341,7 +368,7 @@ html,body{
 <div class="modal-bg" id="settingsModal">
   <div class="modal">
     <div class="drw-head">
-      <h2 style="margin:0">⚙ Photorealistic Artwork Status (30 Assets)</h2>
+      <h2 style="margin:0">⚙ Photorealistic Artwork Status (40 Assets)</h2>
       <button class="x-btn" onclick="closeModals()">✕</button>
     </div>
     <p style="margin-top:0;font-size:12px;color:var(--muted)">Upload any missing PNG/JPG files to your GitHub repo root (lowercase or capitalized both work automatically).</p>
@@ -349,6 +376,7 @@ html,body{
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
       <button class="mini-btn" id="btnManualSave">💾 Save Now</button>
       <button class="mini-btn" id="btnReloadArt">🔄 Reload Art</button>
+      <button class="mini-btn gold" id="btnTriggerRaid">📯 Summon Raid (25s)</button>
       <button class="mini-btn pri" id="btnResetWorld">🗑 New 4× World</button>
     </div>
   </div>
@@ -359,7 +387,7 @@ html,body{
   <div class="start-card">
     <div class="eagle">🦅</div>
     <h1>ROMA IMPERIUM</h1>
-    <div class="start-sub">Milestone 3 • Settlers II Gold Edition • 4× Giant World</div>
+    <div class="start-sub">Complete Edition • 28 Roman Buildings • 6 Legions • Barbarian Raids • 4× World</div>
     <div id="loadStatus">Loading photorealistic Mediterranean artwork...</div>
     <button class="start-btn cont" id="btnContinue">▶ CONTINUE SAVED EMPIRE</button>
     <button class="start-btn" id="btnStartPax">🏛 PAX ROMANA (Peaceful World-Builder)</button>
@@ -388,7 +416,1185 @@ const SafeStore = {
   del(k){ this.mem = null; try{ localStorage.removeItem(k); }catch(e){} }
 };
 
-/* ==================== ASSET LOADER (M1 + M2 + M3 = 30 ASSETS) ==================== */
+/* ==================== BARBARIAN SPRITES (barbarian-sprites.js) ==================== */
+/**
+ * barbarian-sprites.js
+ * Zero-dependency 2x oversampled Canvas 2D sprite cache & unit renderer
+ * Designed for ROMA CONDITA VII (128x128 chunk-cached 2.5D isometric engine)
+ */
+
+const BARB_PALETTE = {
+  thatchLight: '#6F644F',
+  thatchMid:   '#5C5343',
+  thatchSmoke: '#3B342B',
+  daubLight:   '#C8B99E',
+  daubShadow:  '#8D7F68',
+  oakLight:    '#624A36',
+  oakDark:     '#3C2C1F',
+  earthLight:  '#6A5944',
+  earthDark:   '#463A2B',
+  woadBlue:    '#2B4C7E',
+  ochre:       '#C28B32',
+  crimson:     '#8C2D2D',
+  iron:        '#585D63',
+  goldLight:   'rgba(255, 210, 150, 0.24)', // Golden-hour top-left key light
+  coolShadow:  'rgba(24, 34, 48, 0.34)'     // Ambient cool ground/side shadow
+};
+
+const BARB_BUILDINGS = {
+  halla:       { id: 'halla',       name: "Chieftain's Hall",   footprint: [3, 3], hp: 900, w: 192, h: 168, ax: 96, ay: 122 },
+  roundhouse:  { id: 'roundhouse',  name: 'Wattle Roundhouse',  footprint: [2, 2], hp: 320, w: 128, h: 120, ax: 64, ay: 88  },
+  palisade:    { id: 'palisade',    name: 'Timber Palisade',    footprint: [2, 2], hp: 480, w: 132, h: 132, ax: 66, ay: 94  },
+  bloomery:    { id: 'bloomery',    name: 'Bloomery Smithy',    footprint: [2, 2], hp: 360, w: 128, h: 116, ax: 64, ay: 86  },
+  muster_camp: { id: 'muster_camp', name: 'Raider Muster Camp', footprint: [3, 2], hp: 420, w: 176, h: 140, ax: 88, ay: 102 },
+  nemeton:     { id: 'nemeton',     name: 'Sacred Grove',       footprint: [3, 3], hp: 400, w: 192, h: 164, ax: 96, ay: 120 },
+  ruin_barb:   { id: 'ruin_barb',   name: 'Burned Timber Ruin', footprint: [2, 2], hp: 0,   w: 128, h: 96,  ax: 64, ay: 68  },
+  ruin_roman:  { id: 'ruin_roman',  name: 'Crumbled Masonry',   footprint: [2, 2], hp: 0,   w: 128, h: 96,  ax: 64, ay: 68  }
+};
+
+function seededRand(seed) {
+  let s = seed % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+}
+
+// Helper: isometric diamond ground footprint / dirt pad
+function drawIsoPad(ctx, cx, cy, rx, ry, fill, edge) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - ry);
+  ctx.lineTo(cx + rx, cy);
+  ctx.lineTo(cx, cy + ry);
+  ctx.lineTo(cx - rx, cy);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (edge) {
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Helper: painterly reed thatch streaks with hearth smoke darkening
+function strokeThatch(ctx, x, y, w, h, seed = 11) {
+  const rand = seededRand(seed);
+  ctx.save();
+  for (let i = 0; i < 42; i++) {
+    const px = x + rand() * w;
+    const py = y + rand() * h;
+    ctx.strokeStyle = rand() > 0.45 ? 'rgba(42, 35, 28, 0.35)' : 'rgba(155, 140, 112, 0.28)';
+    ctx.lineWidth = 1 + rand() * 1.1;
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(px + (rand() - 0.5) * 3, py + 7 + rand() * 8);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Helper: painted Celtic/Germanic oval shield prop with iron boss
+function drawOvalShield(ctx, x, y, r, color) {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.strokeStyle = BARB_PALETTE.oakDark;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.ellipse(x, y, r * 0.65, r, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Iron shield boss
+  ctx.fillStyle = BARB_PALETTE.iron;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.24, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function buildSpriteCanvas(spec, drawFn) {
+  const scale = 2; // 2x oversampling for crisp high-DPI mobile Canvas rendering
+  const canvas = document.createElement('canvas');
+  canvas.width = spec.w * scale;
+  canvas.height = spec.h * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  drawFn(ctx, spec.ax, spec.ay);
+  return { canvas, spec };
+}
+
+/**
+ * Call once during startup to pre-render all barbarian buildings and ruins.
+ */
+function createBarbarianSpriteCache() {
+  const cache = {};
+
+  // 1. CHIEFTAIN'S HALL (Halla)
+  cache.halla = buildSpriteCanvas(BARB_BUILDINGS.halla, (ctx, cx, cy) => {
+    drawIsoPad(ctx, cx, cy, 80, 40, BARB_PALETTE.earthLight, BARB_PALETTE.earthDark);
+
+    // Cast golden-hour shadow to bottom-right
+    ctx.fillStyle = BARB_PALETTE.coolShadow;
+    ctx.beginPath();
+    ctx.ellipse(cx + 16, cy + 4, 68, 28, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bowed oak timber walls (lit left face, shaded right face)
+    ctx.fillStyle = BARB_PALETTE.oakLight;
+    ctx.beginPath();
+    ctx.moveTo(cx - 56, cy - 6);
+    ctx.quadraticCurveTo(cx - 28, cy + 16, cx + 6, cy + 20);
+    ctx.lineTo(cx + 6, cy - 16);
+    ctx.lineTo(cx - 56, cy - 38);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = BARB_PALETTE.oakDark;
+    ctx.beginPath();
+    ctx.moveTo(cx + 6, cy + 20);
+    ctx.lineTo(cx + 56, cy - 6);
+    ctx.lineTo(cx + 56, cy - 38);
+    ctx.lineTo(cx + 6, cy - 16);
+    ctx.closePath();
+    ctx.fill();
+
+    // Steep smoked-thatch boat roof
+    const roofGrad = ctx.createLinearGradient(cx - 60, cy - 92, cx + 60, cy - 12);
+    roofGrad.addColorStop(0, BARB_PALETTE.thatchSmoke);
+    roofGrad.addColorStop(0.35, BARB_PALETTE.thatchLight);
+    roofGrad.addColorStop(1, BARB_PALETTE.thatchMid);
+    ctx.fillStyle = roofGrad;
+    ctx.beginPath();
+    ctx.moveTo(cx - 64, cy - 32);
+    ctx.quadraticCurveTo(cx - 20, cy - 88, cx - 2, cy - 94);
+    ctx.lineTo(cx + 54, cy - 68);
+    ctx.quadraticCurveTo(cx + 62, cy - 42, cx + 64, cy - 30);
+    ctx.lineTo(cx + 6, cy - 8);
+    ctx.closePath();
+    ctx.fill();
+    strokeThatch(ctx, cx - 54, cy - 86, 108, 66, 101);
+
+    // Golden-hour rim highlight on top-left thatch slope
+    ctx.fillStyle = BARB_PALETTE.goldLight;
+    ctx.beginPath();
+    ctx.moveTo(cx - 60, cy - 34);
+    ctx.quadraticCurveTo(cx - 20, cy - 84, cx - 2, cy - 90);
+    ctx.lineTo(cx + 8, cy - 76);
+    ctx.lineTo(cx - 42, cy - 28);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crossed horse-head gable finials
+    ctx.strokeStyle = BARB_PALETTE.oakLight;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx - 10, cy - 82); ctx.lineTo(cx + 6, cy - 106);
+    ctx.moveTo(cx + 4, cy - 82);  ctx.lineTo(cx - 12, cy - 104);
+    ctx.stroke();
+
+    // Painted oval shields hung under eaves
+    const shieldColors = [BARB_PALETTE.woadBlue, BARB_PALETTE.crimson, BARB_PALETTE.ochre, BARB_PALETTE.woadBlue];
+    shieldColors.forEach((col, i) => {
+      drawOvalShield(ctx, cx - 42 + i * 14, cy - 12 + i * 6, 5.5, col);
+    });
+  });
+
+  // 2. WATTLE ROUNDHOUSE
+  cache.roundhouse = buildSpriteCanvas(BARB_BUILDINGS.roundhouse, (ctx, cx, cy) => {
+    drawIsoPad(ctx, cx, cy, 48, 24, BARB_PALETTE.earthLight);
+
+    ctx.fillStyle = BARB_PALETTE.coolShadow;
+    ctx.beginPath();
+    ctx.ellipse(cx + 10, cy + 3, 36, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cylindrical wattle-and-daub wall
+    const wallGrad = ctx.createLinearGradient(cx - 28, cy, cx + 28, cy);
+    wallGrad.addColorStop(0, BARB_PALETTE.daubLight);
+    wallGrad.addColorStop(0.55, '#B2A388');
+    wallGrad.addColorStop(1, BARB_PALETTE.daubShadow);
+    ctx.fillStyle = wallGrad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 4, 28, 13, 0, 0, Math.PI);
+    ctx.lineTo(cx - 28, cy - 22);
+    ctx.ellipse(cx, cy - 22, 28, 13, 0, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Mud splash base gradient
+    ctx.fillStyle = 'rgba(70, 58, 43, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 4, 28, 13, 0, 0, Math.PI);
+    ctx.lineTo(cx - 28, cy - 2);
+    ctx.ellipse(cx, cy - 2, 28, 10, 0, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Dark timber doorway
+    ctx.fillStyle = '#251C14';
+    ctx.fillRect(cx - 14, cy - 14, 10, 17);
+
+    // Conical reed-thatch roof
+    const coneGrad = ctx.createLinearGradient(cx - 36, cy - 68, cx + 36, cy - 14);
+    coneGrad.addColorStop(0, BARB_PALETTE.thatchLight);
+    coneGrad.addColorStop(0.65, BARB_PALETTE.thatchMid);
+    coneGrad.addColorStop(1, BARB_PALETTE.thatchSmoke);
+    ctx.fillStyle = coneGrad;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 72);
+    ctx.lineTo(cx + 38, cy - 20);
+    ctx.ellipse(cx, cy - 20, 38, 17, 0, 0, Math.PI);
+    ctx.closePath();
+    ctx.fill();
+    strokeThatch(ctx, cx - 28, cy - 62, 56, 42, 202);
+  });
+
+  // 3. TIMBER PALISADE & WATCH-SCAFFOLD
+  cache.palisade = buildSpriteCanvas(BARB_BUILDINGS.palisade, (ctx, cx, cy) => {
+    const rand = seededRand(303);
+    drawIsoPad(ctx, cx, cy, 52, 26, BARB_PALETTE.earthDark);
+
+    // Earth rampart bank
+    ctx.fillStyle = BARB_PALETTE.earthLight;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 46, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sharpened oak log stakes with natural height jitter
+    for (let i = -5; i <= 5; i++) {
+      const sx = cx + i * 7.5;
+      const sy = cy + Math.abs(i) * 2.2 - 6;
+      const h = 28 + rand() * 8;
+      ctx.fillStyle = i < 1 ? BARB_PALETTE.oakLight : BARB_PALETTE.oakDark;
+      ctx.beginPath();
+      ctx.moveTo(sx - 3, sy);
+      ctx.lineTo(sx - 3, sy - h);
+      ctx.lineTo(sx, sy - h - 6);
+      ctx.lineTo(sx + 3, sy - h);
+      ctx.lineTo(sx + 3, sy);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Raised watch-scaffold platform
+    ctx.strokeStyle = BARB_PALETTE.oakDark;
+    ctx.lineWidth = 3.5;
+    [[-16, -6], [16, -6], [-12, 8], [12, 8]].forEach(([ox, oy]) => {
+      ctx.beginPath();
+      ctx.moveTo(cx + ox, cy + oy);
+      ctx.lineTo(cx + ox, cy + oy - 54);
+      ctx.stroke();
+    });
+    drawIsoPad(ctx, cx, cy - 54, 24, 12, BARB_PALETTE.oakLight, BARB_PALETTE.oakDark);
+    drawOvalShield(ctx, cx - 10, cy - 48, 5, BARB_PALETTE.crimson);
+    drawOvalShield(ctx, cx + 10, cy - 48, 5, BARB_PALETTE.woadBlue);
+
+    // Corner pitch brazier bowl
+    ctx.fillStyle = '#2B2B2D';
+    ctx.fillRect(cx + 12, cy - 62, 6, 5);
+  });
+
+  // 4. BLOOMERY & WAR-SMITHY
+  cache.bloomery = buildSpriteCanvas(BARB_BUILDINGS.bloomery, (ctx, cx, cy) => {
+    drawIsoPad(ctx, cx, cy, 48, 24, BARB_PALETTE.earthDark);
+
+    // Charcoal heap
+    ctx.fillStyle = '#1E1D1C';
+    ctx.beginPath();
+    ctx.arc(cx - 22, cy + 4, 11, Math.PI, 0);
+    ctx.fill();
+
+    // Open-sided 4-post lean-to
+    ctx.strokeStyle = BARB_PALETTE.oakDark;
+    ctx.lineWidth = 3;
+    [[-24, -4], [22, -4], [-18, 12], [18, 12]].forEach(([ox, oy]) => {
+      ctx.beginPath();
+      ctx.moveTo(cx + ox, cy + oy);
+      ctx.lineTo(cx + ox, cy + oy - 36);
+      ctx.stroke();
+    });
+
+    // Tapered clay shaft bloomery furnace + glowing slag slit
+    ctx.fillStyle = '#7D5C49';
+    ctx.beginPath();
+    ctx.moveTo(cx + 2, cy + 6);
+    ctx.lineTo(cx + 7, cy - 26);
+    ctx.lineTo(cx + 17, cy - 26);
+    ctx.lineTo(cx + 22, cy + 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#FF6A1A';
+    ctx.fillRect(cx + 10, cy - 6, 5, 8);
+
+    // Oak stump + hammered iron anvil
+    ctx.fillStyle = BARB_PALETTE.oakLight;
+    ctx.fillRect(cx - 10, cy - 4, 8, 10);
+    ctx.fillStyle = BARB_PALETTE.iron;
+    ctx.fillRect(cx - 12, cy - 8, 12, 4);
+
+    // Lean-to thatched roof
+    ctx.fillStyle = BARB_PALETTE.thatchMid;
+    ctx.beginPath();
+    ctx.moveTo(cx - 32, cy - 30);
+    ctx.lineTo(cx + 26, cy - 46);
+    ctx.lineTo(cx + 30, cy - 22);
+    ctx.lineTo(cx - 24, cy - 14);
+    ctx.closePath();
+    ctx.fill();
+    strokeThatch(ctx, cx - 26, cy - 42, 50, 24, 404);
+  });
+
+  // 5. RAIDER MUSTER CAMP (signal bonfire flames drawn dynamically on top)
+  cache.muster_camp = buildSpriteCanvas(BARB_BUILDINGS.muster_camp, (ctx, cx, cy) => {
+    drawIsoPad(ctx, cx, cy, 74, 36, BARB_PALETTE.earthLight, BARB_PALETTE.earthDark);
+
+    // Three pitched animal-hide tents
+    const tents = [[-36, -10, '#8A7356'], [34, -12, '#786146'], [-4, -26, '#947B5B']];
+    tents.forEach(([ox, oy, col]) => {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(cx + ox - 18, cy + oy + 8);
+      ctx.lineTo(cx + ox, cy + oy - 24);
+      ctx.lineTo(cx + ox + 18, cy + oy + 8);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#241B14';
+      ctx.beginPath();
+      ctx.moveTo(cx + ox - 5, cy + oy + 8);
+      ctx.lineTo(cx + ox, cy + oy - 8);
+      ctx.lineTo(cx + ox + 5, cy + oy + 8);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // Central stone firepit ring (anchor: cx, cy + 6)
+    ctx.fillStyle = '#332C26';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 6, 14, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#6D6861';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  });
+
+  // 6. SACRED GROVE (Nemeton)
+  cache.nemeton = buildSpriteCanvas(BARB_BUILDINGS.nemeton, (ctx, cx, cy) => {
+    drawIsoPad(ctx, cx, cy, 76, 38, '#3B4D32');
+
+    // Moss-draped standing stones
+    [[-22, 6, 28], [24, 4, 24], [0, -10, 32]].forEach(([ox, oy, h]) => {
+      ctx.fillStyle = '#737670';
+      ctx.beginPath();
+      ctx.moveTo(cx + ox - 7, cy + oy);
+      ctx.lineTo(cx + ox - 4, cy + oy - h);
+      ctx.lineTo(cx + ox + 5, cy + oy - h + 3);
+      ctx.lineTo(cx + ox + 7, cy + oy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(74, 114, 58, 0.55)';
+      ctx.fillRect(cx + ox - 5, cy + oy - h * 0.65, 8, h * 0.4);
+    });
+
+    // Ring of gnarled oaks
+    [[-46, -16], [46, -14], [-34, -36], [34, -34], [0, -48]].forEach(([ox, oy]) => {
+      ctx.fillStyle = BARB_PALETTE.oakDark;
+      ctx.fillRect(cx + ox - 4, cy + oy, 8, 22);
+      ctx.fillStyle = '#2A4224';
+      ctx.beginPath();
+      ctx.arc(cx + ox, cy + oy - 6, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#3F5E30';
+      ctx.beginPath();
+      ctx.arc(cx + ox - 4, cy + oy - 11, 13, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  });
+
+  // 7. BURNED BARBARIAN RUIN
+  cache.ruin_barb = buildSpriteCanvas(BARB_BUILDINGS.ruin_barb, (ctx, cx, cy) => {
+    ctx.fillStyle = 'rgba(26, 23, 21, 0.82)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 42, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#1E1A18';
+    ctx.lineWidth = 4;
+    [[-24, 6, 18, -14], [-14, -12, 22, 8], [-6, 10, 26, -4]].forEach(([x1, y1, x2, y2]) => {
+      ctx.beginPath();
+      ctx.moveTo(cx + x1, cy + y1);
+      ctx.lineTo(cx + x2, cy + y2);
+      ctx.stroke();
+    });
+  });
+
+  // 8. CRUMBLED ROMAN RUIN
+  cache.ruin_roman = buildSpriteCanvas(BARB_BUILDINGS.ruin_roman, (ctx, cx, cy) => {
+    drawIsoPad(ctx, cx, cy, 44, 22, '#9E9484');
+
+    // Broken travertine masonry blocks & shattered terracotta tiles
+    [[-20, -4, 16, 12], [6, -10, 18, 10], [-6, 4, 14, 9]].forEach(([ox, oy, w, h]) => {
+      ctx.fillStyle = '#D8CFC2';
+      ctx.fillRect(cx + ox, cy + oy, w, h);
+      ctx.strokeStyle = '#8F8677';
+      ctx.strokeRect(cx + ox, cy + oy, w, h);
+    });
+    ctx.fillStyle = '#B8523A';
+    [[-12, 8], [16, 4], [2, -12], [-22, 6]].forEach(([ox, oy]) => {
+      ctx.fillRect(cx + ox, cy + oy, 6, 4);
+    });
+  });
+
+  return cache;
+}
+
+/**
+ * Runtime building draw call + lightweight animated fire/smoke overlays.
+ */
+function drawBarbarianBuilding(ctx, cache, building, screenX, screenY, timeSec) {
+  const entry = cache[building.type];
+  if (!entry) return;
+  const { canvas, spec } = entry;
+
+  ctx.drawImage(canvas, screenX - spec.ax, screenY - spec.ay, spec.w, spec.h);
+
+  // Animated Muster Camp Signal Bonfire (flares brightly during 25s raid telegraph)
+  if (building.type === 'muster_camp') {
+    const flaring = Boolean(building.bonfireFlaring);
+    const flicker = Math.sin(timeSec * 14 + (building.id || 0)) * 2.5;
+    const h = flaring ? 26 + flicker : 7 + flicker * 0.4;
+    const r = flaring ? 11 : 5;
+
+    ctx.save();
+    ctx.fillStyle = flaring ? 'rgba(255, 110, 20, 0.85)' : 'rgba(220, 90, 20, 0.45)';
+    ctx.beginPath();
+    ctx.moveTo(screenX - r, screenY + 4);
+    ctx.quadraticCurveTo(screenX, screenY + 4 - h, screenX + r, screenY + 4);
+    ctx.fill();
+
+    if (flaring) {
+      ctx.fillStyle = 'rgba(255, 225, 110, 0.9)';
+      ctx.beginPath();
+      ctx.moveTo(screenX - r * 0.5, screenY + 4);
+      ctx.quadraticCurveTo(screenX, screenY + 4 - h * 0.65, screenX + r * 0.5, screenY + 4);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Animated Palisade lookout brazier flame
+  if (building.type === 'palisade') {
+    const flick = Math.sin(timeSec * 12 + (building.id || 0)) * 1.5;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 140, 30, 0.85)';
+    ctx.beginPath();
+    ctx.arc(screenX + 15, screenY - 64 - flick * 0.5, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Rising smoke wisps for Halla, Bloomery, or freshly burned barbarian ruins (< 60s)
+  if (
+    building.type === 'halla' ||
+    building.type === 'bloomery' ||
+    (building.type === 'ruin_barb' && (building.age || 0) < 60)
+  ) {
+    const puffY = (timeSec * 14 + ((building.id || 0) * 7)) % 28;
+    const baseOffsetY = building.type === 'halla' ? -84 : building.type === 'bloomery' ? -30 : -4;
+    ctx.save();
+    ctx.fillStyle = `rgba(95, 92, 88, ${0.42 * (1 - puffY / 28)})`;
+    ctx.beginPath();
+    ctx.arc(
+      screenX + Math.sin(timeSec * 2 + (building.id || 0)) * 4,
+      screenY + baseOffsetY - puffY,
+      4 + puffY * 0.22,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/**
+ * Readable 2.5D isometric warrior renderer for all 5 historical barbarian archetypes.
+ */
+function drawBarbarianUnit(ctx, unit, sx, sy, timeSec) {
+  const stride = unit.moving ? Math.sin(timeSec * 7.8 + (unit.id || 0)) : 0;
+  const bob = unit.moving ? Math.sin(timeSec * 15.6 + (unit.id || 0)) * 0.45 : 0;
+  const y = sy - bob;
+  ctx.save();
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+  ctx.beginPath();
+  ctx.ellipse(sx, sy + 2, 6, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Legs / braccae trousers
+  ctx.strokeStyle = unit.archetype === 'levy' ? '#705A43' : '#3E332A';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(sx - 2, y - 5); ctx.lineTo(sx - 2 - stride * 2.4, sy + 1);
+  ctx.moveTo(sx + 2, y - 5); ctx.lineTo(sx + 2 + stride * 2.4, sy + 1);
+  ctx.stroke();
+
+  // Torso by archetype
+  if (unit.archetype === 'fanatic') {
+    ctx.fillStyle = '#D5A98A'; // Bare chest
+    ctx.fillRect(sx - 3.5, y - 13, 7, 8);
+    ctx.strokeStyle = BARB_PALETTE.woadBlue; // Woad war-paint spiral
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(sx, y - 9, 2.2, 0, Math.PI * 1.7);
+    ctx.stroke();
+  } else if (unit.archetype === 'oathsworn') {
+    ctx.fillStyle = '#757B82'; // Celtic iron chainmail
+    ctx.fillRect(sx - 4, y - 14, 8, 9);
+  } else if (unit.archetype === 'chieftain') {
+    ctx.fillStyle = '#4B3E36'; // Wolf-pelt cloak
+    ctx.fillRect(sx - 5, y - 15, 10, 10);
+    ctx.fillStyle = BARB_PALETTE.crimson;
+    ctx.fillRect(sx - 3, y - 14, 6, 8);
+  } else {
+    ctx.fillStyle = unit.archetype === 'skirmisher' ? '#6D6249' : '#586952';
+    ctx.fillRect(sx - 3.5, y - 13, 7, 8);
+  }
+
+  // Head & headgear (no fantasy horns)
+  ctx.fillStyle = '#DDB292';
+  ctx.beginPath();
+  ctx.arc(sx, y - 16.5, 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (unit.archetype === 'oathsworn' || unit.archetype === 'chieftain') {
+    ctx.fillStyle = unit.archetype === 'chieftain' ? '#969DA6' : '#A8824B';
+    ctx.beginPath();
+    ctx.arc(sx, y - 17.5, 3.3, Math.PI, 0);
+    ctx.fill();
+    if (unit.archetype === 'chieftain') {
+      ctx.strokeStyle = BARB_PALETTE.crimson; // Crest plume
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sx, y - 21); ctx.lineTo(sx - 4, y - 24);
+      ctx.stroke();
+    }
+  } else if (unit.archetype === 'levy') {
+    // Lime-washed spiked hair
+    ctx.fillStyle = '#E6DEC8';
+    ctx.fillRect(sx - 2.5, y - 20.5, 5, 2.5);
+  }
+
+  // Weapons & shields
+  if (unit.archetype === 'levy' || unit.archetype === 'oathsworn') {
+    drawOvalShield(
+      ctx,
+      sx + 4.5,
+      y - 9,
+      4.5,
+      unit.archetype === 'oathsworn' ? BARB_PALETTE.crimson : BARB_PALETTE.woadBlue
+    );
+  }
+
+  if (unit.archetype === 'skirmisher') {
+    // Javelin bundle (frameae)
+    ctx.strokeStyle = BARB_PALETTE.oakLight;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(sx + 4, y - 4); ctx.lineTo(sx + 6, y - 20);
+    ctx.stroke();
+  } else if (unit.archetype === 'fanatic') {
+    // Two-handed axe
+    ctx.strokeStyle = BARB_PALETTE.oakLight;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(sx - 5, y - 4); ctx.lineTo(sx + 6, y - 20);
+    ctx.stroke();
+    ctx.fillStyle = BARB_PALETTE.iron;
+    ctx.fillRect(sx + 4, y - 22, 4, 5);
+  } else if (unit.archetype === 'chieftain') {
+    // Tall bronze boar-headed Carnyx horn silhouette
+    ctx.strokeStyle = '#C59A45';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(sx - 6, y - 10);
+    ctx.lineTo(sx - 6, y - 28);
+    ctx.lineTo(sx - 10, y - 30);
+    ctx.stroke();
+  }
+
+  // Carried plunder crate indicator
+  if (unit.lootCount > 0) {
+    ctx.fillStyle = BARB_PALETTE.ochre;
+    ctx.fillRect(sx - 6, y - 12, 4, 4);
+  }
+
+  // Compact HP bar when damaged
+  if (unit.hp < unit.maxHp && unit.hp > 0) {
+    const ratio = Math.max(0, unit.hp / unit.maxHp);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+    ctx.fillRect(sx - 7, y - 27, 14, 2.5);
+    ctx.fillStyle = ratio > 0.4 ? '#D9483B' : '#FF8A2B';
+    ctx.fillRect(sx - 7, y - 27, 14 * ratio, 2.5);
+  }
+
+  ctx.restore();
+}
+
+
+/* ==================== BARBARIAN SIM, DYNAMIC ROADS & RUINS (barbarian-sim.js) ==================== */
+/**
+ * barbarian-sim.js
+ * Zero-dependency simulation layer for ROMA CONDITA VII (128x128 world):
+ *  - 25-second telegraphed Barbarian raids + Web Audio Carnyx horn
+ *  - Dense-forest stealth (4-tile detection) & +35% ambush bonus
+ *  - Dynamic Via Romana road upgrades (Dirt -> Gravel -> Flagstone)
+ *  - Persistent burned/crumbled ruins with Roman stone salvage
+ *  - Mobile rotation auto-save serialize() / deserialize() support
+ */
+
+const BARB_UNIT_STATS = {
+  skirmisher: { hp: 70,  atk: 11, arm: 1, range: 4, speed: 1.35, vsStruct: 0.70 },
+  levy:       { hp: 105, atk: 11, arm: 3, range: 1, speed: 1.05, vsStruct: 1.00, missileMitigation: 0.25 },
+  oathsworn:  { hp: 180, atk: 19, arm: 7, range: 1, speed: 1.00, vsStruct: 1.15 },
+  fanatic:    { hp: 115, atk: 26, arm: 0, range: 1, speed: 1.30, vsStruct: 1.40 },
+  chieftain:  { hp: 250, atk: 24, arm: 8, range: 1, speed: 1.05, vsStruct: 1.25, auraRadius: 6 }
+};
+
+/**
+ * Synthesized bronze Carnyx war-horn (Web Audio API, zero external audio files).
+ * @param {AudioContext|null} audioCtx
+ * @param {number} pan Stereo pan from -1 (west) to +1 (east)
+ */
+function playCarnyxHorn(audioCtx, pan = 0) {
+  if (!audioCtx) return;
+  try {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+    const panner = typeof audioCtx.createStereoPanner === 'function'
+      ? audioCtx.createStereoPanner()
+      : null;
+
+    osc1.type = 'sawtooth';
+    osc2.type = 'triangle';
+    osc1.frequency.setValueAtTime(118, now);
+    osc1.frequency.linearRampToValueAtTime(132, now + 0.35);
+    osc1.frequency.linearRampToValueAtTime(112, now + 2.1);
+
+    osc2.frequency.setValueAtTime(236, now);
+    osc2.frequency.linearRampToValueAtTime(264, now + 0.35);
+    osc2.frequency.linearRampToValueAtTime(222, now + 2.1);
+
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(420, now);
+    filter.Q.value = 3.2;
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.22, now + 0.25);
+    gain.gain.setValueAtTime(0.18, now + 1.5);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 2.3);
+
+    osc1.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gain);
+
+    if (panner) {
+      panner.pan.value = Math.max(-1, Math.min(1, pan));
+      gain.connect(panner);
+      panner.connect(audioCtx.destination);
+    } else {
+      gain.connect(audioCtx.destination);
+    }
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + 2.35);
+    osc2.stop(now + 2.35);
+  } catch {
+    // Ignore autoplay restrictions before first mobile user gesture
+  }
+}
+
+/**
+ * Dynamic Via Romana road traffic system (128x128 flat typed arrays, zero GC churn).
+ * Tier 0: Dirt (1.00x) -> Tier 1: Gravel at heat >= 25 (1.15x, Mule eligible)
+ * -> Tier 2: Paved Flagstone at heat >= 75 (1.30x, permanently locked).
+ */
+class ViaRomanaRoadSystem {
+  constructor(mapSize = 128, onTileUpgraded = null) {
+    this.mapSize = mapSize;
+    this.heat = new Float32Array(mapSize * mapSize);
+    this.tier = new Uint8Array(mapSize * mapSize);
+    this.onTileUpgraded = onTileUpgraded;
+  }
+
+  idx(tx, ty) {
+    const x = Math.max(0, Math.min(this.mapSize - 1, tx | 0));
+    const y = Math.max(0, Math.min(this.mapSize - 1, ty | 0));
+    return y * this.mapSize + x;
+  }
+
+  recordTraversal(tx, ty) {
+    const i = this.idx(tx, ty);
+    this.heat[i] = Math.min(120, this.heat[i] + 1.0);
+    const prevTier = this.tier[i];
+    let nextTier = prevTier;
+
+    if (prevTier === 0 && this.heat[i] >= 25) nextTier = 1;
+    if (prevTier < 2 && this.heat[i] >= 75) nextTier = 2;
+
+    if (nextTier !== prevTier) {
+      this.tier[i] = nextTier;
+      if (this.onTileUpgraded) this.onTileUpgraded(tx | 0, ty | 0, nextTier);
+    }
+  }
+
+  updateDecay(dt) {
+    const decay = 0.02 * dt;
+    for (let i = 0; i < this.heat.length; i++) {
+      if (this.tier[i] < 2 && this.heat[i] > 0) {
+        this.heat[i] = Math.max(0, this.heat[i] - decay);
+      }
+    }
+  }
+
+  getTier(tx, ty) {
+    return this.tier[this.idx(tx, ty)];
+  }
+
+  getSpeedMultiplier(tx, ty) {
+    const t = this.tier[this.idx(tx, ty)];
+    return t === 2 ? 1.30 : t === 1 ? 1.15 : 1.00;
+  }
+
+  isDonkeyEligible(tx, ty) {
+    return this.tier[this.idx(tx, ty)] >= 1;
+  }
+
+  // Compact sparse save format for mobile localStorage auto-save
+  serialize() {
+    const nonZero = [];
+    for (let i = 0; i < this.heat.length; i++) {
+      if (this.tier[i] > 0 || this.heat[i] >= 1) {
+        nonZero.push([i, Math.round(this.heat[i]), this.tier[i]]);
+      }
+    }
+    return { mapSize: this.mapSize, nonZero };
+  }
+
+  deserialize(data) {
+    if (!data || !Array.isArray(data.nonZero)) return;
+    this.heat.fill(0);
+    this.tier.fill(0);
+    for (const [i, h, t] of data.nonZero) {
+      if (i >= 0 && i < this.heat.length) {
+        this.heat[i] = h;
+        this.tier[i] = t;
+      }
+    }
+  }
+}
+
+/**
+ * Persistent burned timber & crumbled Roman masonry ruin manager.
+ */
+class RuinManager {
+  constructor(onSalvageStone = null) {
+    this.ruins = [];
+    this.onSalvageStone = onSalvageStone;
+    this._nextId = 1;
+  }
+
+  spawnRuin(tx, ty, faction, originalStoneCost = 4) {
+    this.ruins.push({
+      id: this._nextId++,
+      tx,
+      ty,
+      type: faction === 'barbarian' ? 'ruin_barb' : 'ruin_roman',
+      faction,
+      age: 0,
+      salvageStone: faction === 'roman' ? Math.max(1, Math.round(originalStoneCost * 0.3)) : 0
+    });
+  }
+
+  clearByBuilder(ruin) {
+    if (ruin.salvageStone > 0 && this.onSalvageStone) {
+      this.onSalvageStone(ruin.tx, ruin.ty, ruin.salvageStone);
+    }
+    this.ruins = this.ruins.filter(r => r !== ruin);
+  }
+
+  update(dt) {
+    for (let i = this.ruins.length - 1; i >= 0; i--) {
+      const r = this.ruins[i];
+      r.age += dt;
+      // Barbarian timber ruins decay naturally back to buildable meadow after 180s
+      if (r.faction === 'barbarian' && r.age >= 180) {
+        this.ruins.splice(i, 1);
+      }
+    }
+  }
+
+  serialize() {
+    return { nextId: this._nextId, ruins: this.ruins };
+  }
+
+  deserialize(data) {
+    if (!data) return;
+    this._nextId = data.nextId || 1;
+    this.ruins = Array.isArray(data.ruins) ? data.ruins : [];
+  }
+}
+
+/**
+ * Barbarian AI raid state machine, dense-forest ambush logic, and loot plunder loop.
+ */
+class BarbarianRaidController {
+  /**
+   * @param {Object} world
+   *   Expected shape:
+   *   - mapSize: number (default 128)
+   *   - getTreeDensity(x, y): number in [0, 1] (>= 0.65 = dense forest)
+   *   - romanBuildings: Array<{ id, tx, ty, hp, isMilitary, stoneCost? }>
+   *   - romanFlags: Array<{ tx, ty, goods: string[] }>
+   *   - onAlert?: (event) => void
+   *   - onBuildingDestroyed?: (building) => void
+   */
+  constructor(world, options = {}) {
+    this.world = world;
+    this.audioCtx = options.audioCtx || null;
+    this.camps = [];
+    this.warbands = [];
+    this.droppedCrates = [];
+    this.nextUnitId = 1;
+  }
+
+  registerCamp(camp) {
+    camp.raidMeter = camp.raidMeter || 0;
+    camp.state = camp.state || 'IDLE'; // IDLE -> MUSTER (25s) -> ACTIVE
+    camp.musterTimer = camp.musterTimer || 0;
+    camp.hornPlayed = Boolean(camp.hornPlayed);
+    camp.bonfireFlaring = Boolean(camp.bonfireFlaring);
+    this.camps.push(camp);
+  }
+
+  _treeDensity(x, y) {
+    return typeof this.world.getTreeDensity === 'function'
+      ? this.world.getTreeDensity(x, y)
+      : 0;
+  }
+
+  // Dense forest stealth check (4 tiles in dense canopy vs 11 tiles in open ground)
+  isDetectedByRome(unit) {
+    const inForest = this._treeDensity(unit.x, unit.y) >= 0.65;
+    const detectRange = inForest ? 4 : 11;
+    const r2 = detectRange * detectRange;
+
+    if (!unit.ambushReady) return true; // Revealed once engaged in combat
+    const buildings = this.world.romanBuildings || [];
+    for (const b of buildings) {
+      if (!b.isMilitary || b.hp <= 0) continue;
+      const dx = b.tx - unit.x;
+      const dy = b.ty - unit.y;
+      if (dx * dx + dy * dy <= r2) return true;
+    }
+    const rUnits = this.world.romanUnits || [];
+    for (const ru of rUnits) {
+      if (ru.hp <= 0) continue;
+      const dx = ru.gx - unit.x;
+      const dy = ru.gy - unit.y;
+      if (dx * dx + dy * dy <= r2) return true;
+    }
+    return false;
+  }
+
+  // First-strike forest ambush (+35% DMG), canopy speed (+20%), and Chieftain Carnyx aura
+  getCombatModifiers(unit, chieftainRef = null) {
+    const inForest = this._treeDensity(unit.x, unit.y) >= 0.65;
+    let dmgMult = 1.0;
+    let spdMult = inForest ? 1.20 : 1.00;
+
+    if (unit.ambushReady && inForest) {
+      dmgMult *= 1.35;
+    }
+    if (chieftainRef && chieftainRef.hp > 0 && chieftainRef !== unit) {
+      const dist = Math.hypot(chieftainRef.x - unit.x, chieftainRef.y - unit.y);
+      if (dist <= BARB_UNIT_STATS.chieftain.auraRadius) {
+        dmgMult *= 1.20;
+        spdMult *= 1.15;
+      }
+    }
+    return { dmgMult, spdMult };
+  }
+
+  spawnWarband(camp, archetype = 'plunder') {
+    const roster = archetype === 'plunder'
+      ? ['skirmisher', 'skirmisher', 'skirmisher', 'levy', 'levy']
+      : ['levy', 'levy', 'oathsworn', 'oathsworn', 'fanatic', 'fanatic', 'chieftain'];
+
+    const units = roster.map((type, idx) => {
+      const st = BARB_UNIT_STATS[type];
+      return {
+        id: this.nextUnitId++,
+        archetype: type,
+        x: camp.tx + (idx % 3) - 1,
+        y: camp.ty + Math.floor(idx / 3) - 1,
+        hp: st.hp,
+        maxHp: st.hp,
+        atk: st.atk,
+        arm: st.arm,
+        speed: st.speed,
+        moving: false,
+        ambushReady: true,
+        attackCooldown: 0,
+        lootCount: 0,
+        lootItems: []
+      };
+    });
+
+    const target = this.pickRaidTarget(camp, archetype);
+    this.warbands.push({ camp, archetype, state: 'APPROACH', target, units });
+  }
+
+  pickRaidTarget(camp, archetype) {
+    const flags = this.world.romanFlags || [];
+    if (archetype === 'plunder' && flags.length > 0) {
+      const richFlags = flags.filter(f => f.goods && f.goods.length > 0);
+      if (richFlags.length > 0) {
+        richFlags.sort(
+          (a, b) => Math.hypot(a.tx - camp.tx, a.ty - camp.ty) - Math.hypot(b.tx - camp.tx, b.ty - camp.ty)
+        );
+        return { kind: 'flag', ref: richFlags[0], tx: richFlags[0].tx, ty: richFlags[0].ty };
+      }
+    }
+
+    const buildings = (this.world.romanBuildings || []).filter(b => b.hp > 0);
+    if (buildings.length > 0) {
+      buildings.sort(
+        (a, b) => Math.hypot(a.tx - camp.tx, a.ty - camp.ty) - Math.hypot(b.tx - camp.tx, b.ty - camp.ty)
+      );
+      return { kind: 'building', ref: buildings[0], tx: buildings[0].tx, ty: buildings[0].ty };
+    }
+
+    const mid = (this.world.mapSize || 128) * 0.5;
+    return { kind: 'point', ref: null, tx: mid, ty: mid };
+  }
+
+  // Forest-hugging steering: weights dense forest tiles at 0.55x movement cost
+  stepUnitToward(unit, gx, gy, dt, spdMult) {
+    const dx = gx - unit.x;
+    const dy = gy - unit.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 0.35) {
+      unit.moving = false;
+      return true;
+    }
+
+    const step = unit.speed * spdMult * 1.45 * dt;
+    const baseAngle = Math.atan2(dy, dx);
+    let bestX = unit.x + Math.cos(baseAngle) * step;
+    let bestY = unit.y + Math.sin(baseAngle) * step;
+    let bestScore = Infinity;
+
+    for (const offset of [-0.45, 0, 0.45]) {
+      const nx = unit.x + Math.cos(baseAngle + offset) * step;
+      const ny = unit.y + Math.sin(baseAngle + offset) * step;
+      const forestCost = this._treeDensity(nx, ny) >= 0.65 ? 0.55 : 1.0;
+      const score = Math.hypot(gx - nx, gy - ny) * forestCost;
+      if (score < bestScore) {
+        bestScore = score;
+        bestX = nx;
+        bestY = ny;
+      }
+    }
+
+    unit.x = bestX;
+    unit.y = bestY;
+    unit.moving = true;
+    return false;
+  }
+
+  update(dt) {
+    const mapSize = this.world.mapSize || 128;
+
+    // 1. Update Muster Camps & 25-second Telegraphed Raid Pipeline
+    for (const camp of this.camps) {
+      if (camp.hp <= 0) continue;
+
+      if (camp.state === 'IDLE') {
+        camp.raidMeter += dt * 1.4; // ~70s cadence between raids
+        if (camp.raidMeter >= 100) {
+          camp.state = 'MUSTER';
+          camp.musterTimer = 25.0;
+          camp.bonfireFlaring = true; // T - 25s visual telegraph
+          camp.hornPlayed = false;
+        }
+      } else if (camp.state === 'MUSTER') {
+        camp.musterTimer -= dt;
+        // T - 20s: Carnyx audio cue + border alert beacon
+        if (!camp.hornPlayed && camp.musterTimer <= 20.0) {
+          camp.hornPlayed = true;
+          const pan = (camp.tx / mapSize) * 2 - 1;
+          playCarnyxHorn(this.audioCtx, pan);
+          const previewTarget = this.pickRaidTarget(camp, 'warband');
+          if (typeof this.world.onAlert === 'function') {
+            this.world.onAlert({
+              type: 'RAID_TELEGRAPH',
+              tx: previewTarget.tx,
+              ty: previewTarget.ty,
+              secondsRemaining: 20
+            });
+          }
+        }
+        if (camp.musterTimer <= 0) {
+          camp.bonfireFlaring = false;
+          camp.raidMeter = 0;
+          camp.state = 'IDLE';
+          const raidKind = Math.random() < 0.45 ? 'plunder' : 'warband';
+          this.spawnWarband(camp, raidKind);
+        }
+      }
+    }
+
+    // 2. Update Active Warbands, Structure Attacks & Plunder Retreat Loop
+    for (let w = this.warbands.length - 1; w >= 0; w--) {
+      const band = this.warbands[w];
+      const chieftain = band.units.find(u => u.archetype === 'chieftain') || null;
+
+      // Drop recoverable loot crates from slain raiders
+      for (let i = band.units.length - 1; i >= 0; i--) {
+        const u = band.units[i];
+        if (u.hp <= 0) {
+          if (u.lootItems.length > 0) {
+            this.droppedCrates.push({ tx: u.x, ty: u.y, items: u.lootItems });
+          }
+          band.units.splice(i, 1);
+        }
+      }
+
+      if (band.units.length === 0) {
+        this.warbands.splice(w, 1);
+        continue;
+      }
+
+      const avgHpRatio = band.units.reduce((s, u) => s + u.hp / u.maxHp, 0) / band.units.length;
+      if (band.state !== 'RETREAT' && avgHpRatio < 0.30) {
+        band.state = 'RETREAT';
+      }
+
+      for (const u of band.units) {
+        const { dmgMult, spdMult } = this.getCombatModifiers(u, chieftain);
+        u.attackCooldown = Math.max(0, (u.attackCooldown || 0) - dt);
+
+        if (band.state === 'APPROACH') {
+          const arrived = this.stepUnitToward(u, band.target.tx, band.target.ty, dt, spdMult);
+          if (arrived) {
+            if (band.target.kind === 'flag' && band.target.ref && band.target.ref.goods?.length > 0) {
+              while (u.lootCount < 4 && band.target.ref.goods.length > 0) {
+                u.lootItems.push(band.target.ref.goods.pop());
+                u.lootCount++;
+              }
+              band.state = 'RETREAT';
+            } else {
+              band.state = 'RAID';
+            }
+          }
+        } else if (band.state === 'RAID') {
+          const targetRef = band.target.ref;
+          if (!targetRef || targetRef.hp <= 0) {
+            band.state = 'RETREAT';
+            continue;
+          }
+          const st = BARB_UNIT_STATS[u.archetype];
+          const dist = Math.hypot(band.target.tx - u.x, band.target.ty - u.y);
+          if (dist > st.range + 0.5) {
+            this.stepUnitToward(u, band.target.tx, band.target.ty, dt, spdMult);
+          } else if (u.attackCooldown <= 0) {
+            const dmg = u.atk * dmgMult * st.vsStruct;
+            targetRef.hp = Math.max(0, targetRef.hp - dmg);
+            u.ambushReady = false; // First-strike ambush consumed
+            u.attackCooldown = 1.25;
+            if (targetRef.hp <= 0) {
+              if (typeof this.world.onBuildingDestroyed === 'function') {
+                this.world.onBuildingDestroyed(targetRef);
+              }
+              band.state = 'RETREAT';
+            }
+          }
+        } else if (band.state === 'RETREAT') {
+          const home = this.stepUnitToward(u, band.camp.tx, band.camp.ty, dt, spdMult);
+          if (home) {
+            band.camp.raidMeter = Math.min(100, band.camp.raidMeter + u.lootCount * 10);
+            u.hp = 0; // Safely returned to camp
+          }
+        }
+      }
+    }
+  }
+
+  serialize() {
+    return {
+      nextUnitId: this.nextUnitId,
+      droppedCrates: this.droppedCrates,
+      warbands: this.warbands.map(b => ({
+        campId: b.camp ? b.camp.id : null,
+        archetype: b.archetype,
+        state: b.state,
+        target: b.target ? { kind: b.target.kind, tx: b.target.tx, ty: b.target.ty } : null,
+        units: b.units
+      }))
+    };
+  }
+
+  deserialize(data) {
+    if (!data) return;
+    this.nextUnitId = data.nextUnitId || 1;
+    this.droppedCrates = Array.isArray(data.droppedCrates) ? data.droppedCrates : [];
+    this.warbands = [];
+    if (Array.isArray(data.warbands)) {
+      for (const wb of data.warbands) {
+        const camp = this.camps.find(c => c.id === wb.campId) || this.camps[0] || { tx: 136, ty: 84, raidMeter: 0 };
+        const target = wb.target ? { kind: wb.target.kind, ref: null, tx: wb.target.tx, ty: wb.target.ty } : this.pickRaidTarget(camp, wb.archetype);
+        this.warbands.push({ camp, archetype: wb.archetype || 'warband', state: wb.state || 'APPROACH', target, units: wb.units || [] });
+      }
+    }
+  }
+
+  // Flat iterable of all living barbarian units for your depth-sorted render pass
+  getAllUnits() {
+    const out = [];
+    for (const band of this.warbands) {
+      for (const u of band.units) {
+        if (u.hp > 0) out.push(u);
+      }
+    }
+    return out;
+  }
+}
+
+
+const BARB_SPRITES = createBarbarianSpriteCache();
+let audioCtx = null;
+let soundEnabled = true;
+function unlockAudio(){
+  if(!soundEnabled) return null;
+  if(!audioCtx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(AC) audioCtx = new AC();
+  }
+  if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+  if(world && world.barbCtrl) world.barbCtrl.audioCtx = soundEnabled ? audioCtx : null;
+  return audioCtx;
+}
+window.addEventListener('pointerdown', unlockAudio, {passive:true});
+
+/* ==================== ASSET LOADER (COMPLETE EDITION = 40 ASSETS) ==================== */
 const ASSET_KEYS = [
   // Milestone 1 (10)
   {key:'forum',         label:'Forum',            type:'sprite'},
@@ -422,7 +1628,18 @@ const ASSET_KEYS = [
   {key:'smelter',       label:'Iron Smelter',     type:'sprite'},
   {key:'mint',          label:'Imperial Mint',    type:'sprite'},
   {key:'watchtower',    label:'Border Watchtower',type:'sprite'},
-  {key:'fortress',      label:'Imperial Fortress',type:'sprite'}
+  {key:'fortress',      label:'Imperial Fortress',type:'sprite'},
+  // Milestone 4 Complete Edition (10 NEW)
+  {key:'well',          label:'Stone Water Well', type:'sprite'},
+  {key:'fisherman',     label:'Fisherman Hut',    type:'sprite'},
+  {key:'vineyard',      label:'Roman Vineyard',   type:'sprite'},
+  {key:'pigfarm',       label:'Pig Farm & Butcher',type:'sprite'},
+  {key:'granary',       label:'Imperial Granary', type:'sprite'},
+  {key:'market',        label:'Macellum Market',  type:'sprite'},
+  {key:'baths',         label:'Thermae Baths',    type:'sprite'},
+  {key:'stables',       label:'Cavalry Stables',  type:'sprite'},
+  {key:'siege',         label:'Siege Workshop',   type:'sprite'},
+  {key:'colosseum',     label:'Colosseum Wonder', type:'sprite'}
 ];
 
 const ASSETS = {};
@@ -559,7 +1776,7 @@ function loadOneAsset(meta){
         resolve(true);
       };
       img.onerror = tryNext;
-      img.src = url + '?v=m3';
+      img.src = url + '?v=m4';
     };
     tryNext();
   });
@@ -628,7 +1845,7 @@ async function loadAllAssets(){
 function updateAssetStatusUI(){
   const st = document.getElementById('loadStatus');
   if(loadedCount === ASSET_KEYS.length){
-    st.innerHTML = `<span class="ok">✓ All ${loadedCount}/${ASSET_KEYS.length} photorealistic M1+M2+M3 assets live!</span>`;
+    st.innerHTML = `<span class="ok">✓ All ${loadedCount}/${ASSET_KEYS.length} photorealistic Complete Edition assets live!</span>`;
   } else if(loadedCount > 0){
     st.innerHTML = `<span class="ok">✓ ${loadedCount}/${ASSET_KEYS.length} photorealistic assets active</span> <span style="color:var(--muted)">(tap ⚙ to check remaining files)</span>`;
   } else {
@@ -678,6 +1895,31 @@ const BUILDINGS = {
     desc:'Expands Roman borders widely, heals nearby troops, +8 Gold.',
     prod:{gold:8}, territory:18, heals:true, spriteScale:1.52, yBias:0.14
   },
+  well: {
+    name:'Fons Water Well', tab:'civic', size:1, cost:{wood:10,stone:18,gold:5},
+    desc:'Fresh water boosts Farms, Bakeries & Pig Farms by +25%!',
+    boostsFood:true, prod:{food:3}, spriteScale:1.18, yBias:0.13
+  },
+  granary: {
+    name:'Horreum Granary', tab:'civic', size:2, cost:{wood:45,stone:50,gold:25},
+    desc:'Imperial storehouse (+10 Pop Cap, +8 Food, +6 Timber/Stone, expands borders).',
+    popCap:10, prod:{food:8,wood:6,stone:6}, territory:12, spriteScale:1.50, yBias:0.15
+  },
+  market: {
+    name:'Macellum Market', tab:'civic', size:2, cost:{wood:40,stone:45,gold:30},
+    desc:'Bustling Roman plaza (+12 Gold). Tap Market anytime to Trade resources!',
+    prod:{gold:12}, territory:10, spriteScale:1.54, yBias:0.15
+  },
+  baths: {
+    name:'Thermae Public Baths', tab:'civic', size:2, cost:{wood:50,stone:75,gold:60},
+    desc:'Grand thermal baths (+18 Pop Cap, +20% Empire walk speed, heals troops).',
+    popCap:18, prod:{gold:8}, boostsSpeed:true, heals:true, territory:14, spriteScale:1.56, yBias:0.15
+  },
+  colosseum: {
+    name:'Amphitheatrum Wonder', tab:'civic', size:3, cost:{wood:120,stone:180,gold:150},
+    desc:'Monumental 3×3 Colosseum (+30 Pop Cap, +35 Gold). Tap to Host Gladiatorial Games!',
+    popCap:30, prod:{gold:35}, territory:24, spriteScale:1.62, yBias:0.16
+  },
 
   // ---- FOOD & FORESTRY (SETTLERS II CHAINS) ----
   woodcutter: {
@@ -709,6 +1951,21 @@ const BUILDINGS = {
     name:'Pistrinum Bakery', tab:'food', size:2, cost:{wood:30,stone:28,gold:15},
     desc:'Bakes crusty Roman Bread (+15 Food; boosts all Mountain Mines by +40%!).',
     prod:{food:15}, boostsMines:true, spriteScale:1.42, yBias:0.15
+  },
+  fisherman: {
+    name:'Piscator Fisherman', tab:'food', size:2, cost:{wood:25,stone:10,gold:8},
+    desc:'Place beside River or Bay! Catches fresh Mediterranean fish (+13 Food).',
+    needsCoast:true, prod:{food:13}, spriteScale:1.46, yBias:0.15
+  },
+  vineyard: {
+    name:'Vinea Vineyard', tab:'food', size:2, cost:{wood:35,stone:20,gold:20},
+    desc:'Presses fine Roman Wine (+14 Gold, +4 Food, +15% Army combat morale!).',
+    prod:{gold:14,food:4}, boostsArmyMorale:true, spriteScale:1.50, yBias:0.15
+  },
+  pigfarm: {
+    name:'Lanius Pig & Butcher', tab:'food', size:2, cost:{wood:35,stone:20,gold:15},
+    desc:'Cured hams & livestock (+18 Food, +6 with Farm; boosts Mountain Mines +25%!).',
+    prod:{food:18}, bonusWith:'farm', bonusAmt:{food:6}, boostsMines2:true, spriteScale:1.48, yBias:0.15
   },
 
   // ---- MINING & INDUSTRY (SETTLERS II CHAINS) ----
@@ -753,6 +2010,16 @@ const BUILDINGS = {
     name:'Castellum Fortress', tab:'mil', size:3, cost:{wood:80,stone:110,gold:80},
     desc:'Massive frontier castle! Huge border expansion, fires arrows & trains nearby troops.',
     territory:28, towerRange:14, towerAtk:26, trainsXP:true, spriteScale:1.52, yBias:0.16
+  },
+  stables: {
+    name:'Equiria Stables', tab:'mil', size:2, cost:{wood:55,stone:45,gold:35},
+    desc:'Breeds Roman warhorses — unlocks recruiting fast Equites Cavalry!',
+    territory:10, spriteScale:1.52, yBias:0.15
+  },
+  siege: {
+    name:'Ballistaria Siege Yard', tab:'mil', size:2, cost:{wood:65,stone:55,gold:45},
+    desc:'Builds heavy torsion engines — unlocks boulder-hurling Onager Catapults!',
+    territory:10, spriteScale:1.52, yBias:0.15
   }
 };
 
@@ -769,8 +2036,13 @@ const ARMY_TYPES = {
   velites:    {name:'Velites Skirmisher', cost:{food:18,gold:14,weapons:0}, hp:90,  atk:11, spd:2.05, range:1.5, desc:'Fast scout & light javelin fighter.'},
   archer:     {name:'Sagittarius Archer', cost:{food:22,gold:20,weapons:1}, hp:105, atk:17, spd:1.55, range:7.6, ranged:true, desc:'Fires long-range parabolic arrows!'},
   legionary:  {name:'Roman Legionary',    cost:{food:26,gold:24,weapons:1}, hp:165, atk:19, spd:1.42, range:1.5, desc:'Heavy infantry with Scutum & Gladius.'},
-  praetorian: {name:'Praetorian Guard',   cost:{food:38,gold:44,weapons:2}, hp:260, atk:30, spd:1.52, range:1.5, needsBlacksmith:true, desc:'Elite Imperial Guard (needs Blacksmith).'}
+  praetorian: {name:'Praetorian Guard',   cost:{food:38,gold:44,weapons:2}, hp:260, atk:30, spd:1.52, range:1.5, needsBlacksmith:true, desc:'Elite Imperial Guard (needs Blacksmith).'},
+  equites:    {name:'Equites Cavalry',    cost:{food:34,gold:38,weapons:1}, hp:210, atk:26, spd:2.65, range:1.6, needsStables:true, mounted:true, desc:'Rapid Roman horseman (needs Stables).'},
+  onager:     {name:'Onager Catapult',    cost:{food:20,gold:55,weapons:2}, hp:190, atk:48, spd:0.95, range:11.5, ranged:true, siege:true, needsSiege:true, desc:'Hurls heavy boulders — 2× vs Camps (needs Siege Yard).'}
 };
+function isRomanSoldier(u){
+  return u && u.team === 'rome' && !!ARMY_TYPES[u.role];
+}
 
 const MISSIONS = [
   {txt:'Build a Woodcutter, Forester, or Sawmill to start your Settlers timber chain', check:w=>w.buildings.some(b=>b.type==='woodcutter'||b.type==='forester'||b.type==='sawmill')},
@@ -780,7 +2052,9 @@ const MISSIONS = [
   {txt:'Build a Moneta Imperial Mint to strike Gold Coins for Military Ranks', check:w=>w.buildings.some(b=>b.type==='mint')},
   {txt:'Build a Castra Barracks & recruit Roman Archers (Sagittarii)', check:w=>w.units.some(u=>u.role==='archer')},
   {txt:'Promote any soldier to Rank 2 (Miles) using Gold Coins or combat XP', check:w=>w.units.some(u=>u.team==='rome' && u.rank>=2)},
-  {txt:'Expand borders with a Turris Watchtower or Castellum Fortress!', check:w=>w.buildings.some(b=>b.type==='watchtower'||b.type==='fortress')}
+  {txt:'Expand borders with a Turris Watchtower or Castellum Fortress!', check:w=>w.buildings.some(b=>b.type==='watchtower'||b.type==='fortress')},
+  {txt:'Build a Macellum Market or Thermae Baths to enrich your Roman city', check:w=>w.buildings.some(b=>b.type==='market'||b.type==='baths')},
+  {txt:'Construct the monumental Colosseum Wonder & Host Gladiatorial Games!', check:w=>w.buildings.some(b=>b.type==='colosseum')}
 ];
 
 /* ==================== DETERMINISTIC NOISE ==================== */
@@ -812,11 +2086,20 @@ const world = {
   roads: null,
   occ: null,
   buildings: [],
+  barbBuildings: [], // Barbarian settlements (halla, roundhouse, palisade, bloomery, muster_camp, nemeton)
   bridges: [],      // Grand photorealistic Roman Stone Arch Bridges {id, gx, gy, span}
   units: [],
   projectiles: [],  // Flying parabolic arrows!
   dust: [],         // Subtle footfall dust puffs
+  floatTexts: [],   // Floating combat callouts (AMBUSH!, +Stone, +Loot!)
   trees: [],
+  treeDensity: null,
+  romanFlags: [],
+  roadSys: null,
+  ruinMgr: null,
+  barbCtrl: null,
+  raidBeacon: null, // {tx, ty, timer}
+  festivalTimer: 0, // 45s Colosseum Gladiatorial Games surge!
   mountains: [],
   decor: [],
   veins: [],
@@ -924,6 +2207,155 @@ function placeBridgeCrossing(ry){
   return bObj;
 }
 
+/* ==================== TREE DENSITY, DYNAMIC ROADS & BARBARIAN SETTLEMENTS ==================== */
+function invalidateChunkAt(tx, ty){
+  const cx = Math.floor(tx / CHUNK), cy = Math.floor(ty / CHUNK);
+  CHUNK_CACHE.delete(cx + ',' + cy);
+}
+
+function rebuildTreeDensity(){
+  if(!world.treeDensity) world.treeDensity = new Float32Array(MAP_W * MAP_H);
+  world.treeDensity.fill(0);
+  for(const tr of world.trees){
+    const gx = Math.round(tr.gx), gy = Math.round(tr.gy);
+    for(let dy=-2; dy<=2; dy++){
+      for(let dx=-2; dx<=2; dx++){
+        const nx = gx + dx, ny = gy + dy;
+        if(!inBounds(nx, ny)) continue;
+        const d = Math.hypot(dx, dy);
+        if(d <= 2.6){
+          const i = idxAt(nx, ny);
+          world.treeDensity[i] = Math.min(1.0, world.treeDensity[i] + (1 - d / 3.0) * 0.42);
+        }
+      }
+    }
+  }
+}
+
+function getTreeDensityAt(gx, gy){
+  const x = Math.max(0, Math.min(MAP_W - 1, Math.round(gx)));
+  const y = Math.max(0, Math.min(MAP_H - 1, Math.round(gy)));
+  return world.treeDensity ? world.treeDensity[idxAt(x, y)] : 0;
+}
+
+function spawnFloatText(gx, gy, text, color='#ffd86b'){
+  const p = gridToScreen(gx, gy, getElev(Math.floor(gx), Math.floor(gy)));
+  world.floatTexts.push({x: p.x, y: p.y - 34, text, color, life: 1.6, max: 1.6});
+}
+
+function syncBarbSimBridge(){
+  const simWorld = {
+    mapSize: MAP_W,
+    getTreeDensity: getTreeDensityAt,
+    romanBuildings: world.buildings.map(b => {
+      const def = BUILDINGS[b.type] || {};
+      b.tx = b.gx + (b.sz || 1) * 0.5;
+      b.ty = b.gy + (b.sz || 1) * 0.5;
+      b.isMilitary = (b.type === 'castra' || b.type === 'watchtower' || b.type === 'fortress' || b.type === 'forum');
+      b.stoneCost = (def.cost && def.cost.stone) ? def.cost.stone : 12;
+      return b;
+    }),
+    romanUnits: world.units.filter(u => u.team === 'rome' && u.hp > 0),
+    romanFlags: world.romanFlags,
+    onAlert: (ev) => {
+      world.raidBeacon = { tx: ev.tx, ty: ev.ty, timer: ev.secondsRemaining || 20 };
+      const el = document.getElementById('raidAlert');
+      document.getElementById('raidAlertTxt').textContent = `BARBARIAN RAID IN ${Math.ceil(world.raidBeacon.timer)}s — TAP TO VIEW`;
+      el.classList.add('show');
+      showToast('📯 Bronze Carnyx war-horn echoes from the frontier!');
+    },
+    onBuildingDestroyed: (b) => {
+      if(b.type === 'forum'){
+        b.hp = 60;
+        showToast('⚠ The Roman Forum is under attack! Rally your Legions!');
+        return;
+      }
+      const def = BUILDINGS[b.type] || {};
+      const stCost = (def.cost && def.cost.stone) ? def.cost.stone : 12;
+      for(let dy=0; dy<(b.sz||1); dy++){
+        for(let dx=0; dx<(b.sz||1); dx++){
+          if(inBounds(b.gx+dx, b.gy+dy)) world.occ[idxAt(b.gx+dx, b.gy+dy)] = 0;
+        }
+      }
+      world.buildings = world.buildings.filter(x => x.id !== b.id);
+      if(world.ruinMgr) world.ruinMgr.spawnRuin(b.gx + (b.sz||1)*0.5, b.gy + (b.sz||1)*0.5, 'roman', stCost);
+      showToast(`🔥 ${def.name || 'Roman building'} razed by raiders! Tap ruins to salvage Stone.`);
+      updateHUD();
+    }
+  };
+  if(world.barbCtrl) world.barbCtrl.world = simWorld;
+  return simWorld;
+}
+
+function initSimSubsystems(){
+  let roadToastCount = 0;
+  world.roadSys = new ViaRomanaRoadSystem(MAP_W, (tx, ty, tier) => {
+    invalidateChunkAt(tx, ty);
+    if(roadToastCount < 4){
+      roadToastCount++;
+      showToast(tier === 2 ? '🛣 Heavy traffic paved a permanent Flagstone Via Romana!' : '🛤 Citizen traffic packed a faster Gravel trail!');
+    }
+  });
+  world.ruinMgr = new RuinManager((tx, ty, stoneAmt) => {
+    world.res.stone += stoneAmt;
+    spawnFloatText(tx, ty, `+${stoneAmt} 🪨 Salvaged`, '#e8dcc0');
+    showToast(`🪨 Salvaged +${stoneAmt} Stone from cleared Roman ruins!`);
+    updateHUD();
+  });
+  world.barbCtrl = new BarbarianRaidController({ mapSize: MAP_W }, { audioCtx: soundEnabled ? audioCtx : null });
+  syncBarbSimBridge();
+}
+
+function addBarbarianBuilding(type, tx, ty){
+  const spec = BARB_BUILDINGS[type];
+  if(!spec || !inBounds(Math.round(tx), Math.round(ty))) return null;
+  if(world.tiles[idxAt(Math.round(tx), Math.round(ty))] === 1) return null;
+  const b = {
+    id: world.nextId++,
+    type, tx, ty,
+    hp: spec.hp || 350,
+    maxHp: spec.hp || 350,
+    raidMeter: 20 + Math.floor(hash2(tx, ty) * 35),
+    state: 'IDLE',
+    musterTimer: 0,
+    hornPlayed: false,
+    bonfireFlaring: false
+  };
+  world.barbBuildings.push(b);
+  if(type === 'muster_camp' && world.barbCtrl){
+    world.barbCtrl.registerCamp(b);
+  }
+  return b;
+}
+
+function spawnBarbarianSettlements(){
+  world.barbBuildings = [];
+  if(world.mode !== 'frontier') return;
+  const villages = [
+    { cx: 136, cy: 84, layout: [
+      ['halla', 0, 0], ['muster_camp', -5, 2], ['roundhouse', 4, -3],
+      ['roundhouse', 4, 4], ['palisade', -6, -3], ['bloomery', -1, 5]
+    ]},
+    { cx: 144, cy: 54, layout: [
+      ['halla', 0, 0], ['muster_camp', -5, 3], ['palisade', -6, -2],
+      ['palisade', 5, 3], ['nemeton', 4, -5], ['roundhouse', -1, -5]
+    ]},
+    { cx: 132, cy: 114, layout: [
+      ['muster_camp', 0, 0], ['roundhouse', 5, -2], ['roundhouse', -4, 4],
+      ['palisade', -5, -3], ['nemeton', 5, 4], ['bloomery', -2, -5]
+    ]}
+  ];
+  for(const v of villages){
+    for(const [type, dx, dy] of v.layout){
+      const bx = v.cx + dx, by = v.cy + dy;
+      if(inBounds(bx, by) && world.tiles[idxAt(bx, by)] !== 1){
+        world.trees = world.trees.filter(t => Math.hypot(t.gx - bx, t.gy - by) > 2.2);
+        addBarbarianBuilding(type, bx, by);
+      }
+    }
+  }
+}
+
 /* ==================== GENERATE 4× GIANT ITALIAN WORLD (176×176) ==================== */
 function generateWorld(mode){
   world.mode = mode || 'pax';
@@ -935,10 +2367,16 @@ function generateWorld(mode){
   world.roads = new Uint8Array(MAP_W * MAP_H);
   world.occ = new Int32Array(MAP_W * MAP_H);
   world.buildings = [];
+  world.barbBuildings = [];
   world.bridges = [];
   world.units = [];
   world.projectiles = [];
   world.dust = [];
+  world.floatTexts = [];
+  world.romanFlags = [];
+  world.raidBeacon = null;
+  world.festivalTimer = 0;
+  document.getElementById('raidAlert').classList.remove('show');
   world.trees = [];
   world.mountains = [];
   world.decor = [];
@@ -1106,17 +2544,14 @@ function generateWorld(mode){
   spawnUnit('legionary', 89.2, 87.0, 'Centurio Aurelius', 'rome', 2); // Starts Rank 2!
   spawnUnit('archer', 88.0, 86.2, 'Sagittarius Valens', 'rome', 1);
 
+  initSimSubsystems();
   if(world.mode === 'frontier'){
     spawnUnit('legionary', 90.4, 87.5, 'Miles Cassius', 'rome', 1);
     spawnUnit('archer', 88.6, 88.0, 'Sagittarius Nero', 'rome', 1);
-    // 3 Barbarian Frontier Raider Camps far across the Eastern River & Northern Pass
-    const camps = [[138, 82, 5], [146, 54, 6], [134, 114, 5]];
-    for(const [cx, cy, cnt] of camps){
-      for(let e=0; e<cnt; e++){
-        spawnUnit('enemy', cx + (e%3)*1.8, cy + Math.floor(e/3)*2.0, 'Frontier Raider', 'enemy', e===0?2:1);
-      }
-    }
+    spawnBarbarianSettlements();
   }
+  rebuildTreeDensity();
+  syncBarbSimBridge();
 
   // 8. Ambient Birds
   for(let b=0; b<14; b++){
@@ -1157,6 +2592,7 @@ function addBuilding(type, gx, gy, free=false){
     }
   }
   world.trees = world.trees.filter(t => !(t.gx >= gx-0.6 && t.gx <= gx+sz+0.2 && t.gy >= gy-0.6 && t.gy <= gy+sz+0.2));
+  rebuildTreeDensity();
 
   let veinKind = null;
   if(def.needsVein){
@@ -1197,7 +2633,7 @@ function spawnUnit(role, gx, gy, name, team='rome', rank=1){
     rank: rank || 1, xp: 0,
     gx, gy, tx: gx, ty: gy,
     baseHp: base.hp, baseAtk: base.atk,
-    hp: maxHp, maxHp, atk, spd: base.spd, range: base.range || 1.5, ranged: !!base.ranged,
+    hp: maxHp, maxHp, atk, spd: base.spd, range: base.range || 1.5, ranged: !!base.ranged, siege: !!base.siege, mounted: !!base.mounted,
     facing: 1, walkPhase: Math.random()*6.28, dustTimer: 0,
     taskTimer: 0, targetVeinId: null
   };
@@ -1371,6 +2807,52 @@ function getChunkCanvas(cx, cy){
         x.lineWidth = 1.6;
         x.stroke();
       }
+      x.restore();
+    }
+  }
+
+  // 1b. Dynamic Via Romana Foot-Traffic Roads (Dirt -> Gravel Tier 1 -> Flagstone Tier 2)
+  if(world.roadSys){
+    const gravelSegs = [], flagSegs = [];
+    for(let ly=0; ly<CHUNK; ly++){
+      for(let lx=0; lx<CHUNK; lx++){
+        const gx = x0 + lx, gy = y0 + ly;
+        if(!inBounds(gx, gy) || world.roads[idxAt(gx, gy)] > 0 || world.tiles[idxAt(gx, gy)] === 1) continue;
+        const tier = world.roadSys.getTier(gx, gy);
+        if(tier === 0) continue;
+        const e = getElev(gx, gy);
+        const pc = gridToScreen(gx + 0.5, gy + 0.5, e);
+        const cx0 = pc.x - originW.x + CH_OX;
+        const cy0 = pc.y - originW.y + CH_OY;
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        let linked = false;
+        for(const [dx, dy] of dirs){
+          const nx = gx+dx, ny = gy+dy;
+          if(inBounds(nx, ny) && (world.roadSys.getTier(nx, ny) > 0 || world.roads[idxAt(nx, ny)] > 0 || world.occ[idxAt(nx, ny)] > 0)){
+            linked = true;
+            const pn = gridToScreen(gx + 0.5 + dx*0.56, gy + 0.5 + dy*0.56, (e + getElev(nx, ny))*0.5);
+            (tier === 2 ? flagSegs : gravelSegs).push([cx0, cy0, pn.x - originW.x + CH_OX, pn.y - originW.y + CH_OY]);
+          }
+        }
+        if(!linked) (tier === 2 ? flagSegs : gravelSegs).push([cx0-1, cy0, cx0+1, cy0]);
+      }
+    }
+    if(gravelSegs.length){
+      x.save(); x.lineCap = 'round'; x.lineJoin = 'round';
+      x.strokeStyle = 'rgba(130,112,82,0.48)'; x.lineWidth = 15;
+      x.beginPath(); for(const s of gravelSegs){ x.moveTo(s[0], s[1]); x.lineTo(s[2], s[3]); } x.stroke();
+      x.strokeStyle = 'rgba(182,166,134,0.72)'; x.lineWidth = 9.5;
+      x.beginPath(); for(const s of gravelSegs){ x.moveTo(s[0], s[1]); x.lineTo(s[2], s[3]); } x.stroke();
+      x.restore();
+    }
+    if(flagSegs.length){
+      x.save(); x.lineCap = 'round'; x.lineJoin = 'round';
+      x.strokeStyle = 'rgba(138,120,86,0.52)'; x.lineWidth = 21;
+      x.beginPath(); for(const s of flagSegs){ x.moveTo(s[0], s[1]); x.lineTo(s[2], s[3]); } x.stroke();
+      x.strokeStyle = '#bcb096'; x.lineWidth = 15;
+      x.beginPath(); for(const s of flagSegs){ x.moveTo(s[0], s[1]); x.lineTo(s[2], s[3]); } x.stroke();
+      x.strokeStyle = roadPat || '#80786a'; x.lineWidth = 12;
+      x.beginPath(); for(const s of flagSegs){ x.moveTo(s[0], s[1]); x.lineTo(s[2], s[3]); } x.stroke();
       x.restore();
     }
   }
@@ -1689,16 +3171,54 @@ function drawUnit(ctx, u){
   let spriteKey = 'unit_citizen';
   if(u.role === 'geologist') spriteKey = 'unit_geologist';
   else if(u.role === 'archer') spriteKey = 'unit_archer';
-  else if(u.role === 'legionary' || u.role === 'praetorian' || u.role === 'velites') spriteKey = 'unit_legionary';
+  else if(u.role === 'legionary' || u.role === 'praetorian' || u.role === 'velites' || u.role === 'equites') spriteKey = 'unit_legionary';
 
-  const img = (u.team === 'rome') ? ASSETS[spriteKey] : null;
-  // Natural grounded walk cadence: subtle horizontal leg-shear + tiny 0.5px breath/stride weight shift (ZERO hopping!)
+  const img = (u.team === 'rome' && u.role !== 'onager') ? ASSETS[spriteKey] : null;
   const strideSin = moving ? Math.sin(u.walkPhase) : 0;
   const subtleShiftY = moving ? Math.sin(u.walkPhase * 2) * 0.55 : Math.sin(world.time * 2.0 + u.id) * 0.3;
 
   ctx.translate(p.x, p.y);
 
-  if(img){
+  if(u.role === 'onager'){
+    // Detailed Roman Onager Torsion Catapult
+    if(u.facing < 0) ctx.scale(-1, 1);
+    ctx.fillStyle = '#5c3c20'; ctx.strokeStyle = '#2d1b0c'; ctx.lineWidth = 1.4;
+    ctx.fillRect(-14, -10, 28, 7); ctx.strokeRect(-14, -10, 28, 7);
+    // Heavy wooden wheels
+    ctx.fillStyle = '#472c15';
+    ctx.beginPath(); ctx.arc(-9, -2, 5.2, 0, Math.PI*2); ctx.arc(9, -2, 5.2, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#8b6844';
+    ctx.beginPath(); ctx.arc(-9, -2, 2, 0, Math.PI*2); ctx.arc(9, -2, 2, 0, Math.PI*2); ctx.fill();
+    // Torsion arm & boulder sling
+    ctx.strokeStyle = '#734b26'; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(-4, -10); ctx.lineTo(10, -26 + subtleShiftY); ctx.stroke();
+    ctx.fillStyle = '#b7afa0';
+    ctx.beginPath(); ctx.arc(11, -27 + subtleShiftY, 4.2, 0, Math.PI*2); ctx.fill();
+  } else if(u.role === 'equites'){
+    // Roman Warhorse + Red Saddle Blanket + Armored Rider
+    if(u.facing < 0) ctx.scale(-1, 1);
+    const gallop = moving ? Math.sin(u.walkPhase * 1.2) * 3.5 : 0;
+    // Horse legs
+    ctx.strokeStyle = '#5a351c'; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-8, -11); ctx.lineTo(-10 - gallop, 1);
+    ctx.moveTo(-4, -11); ctx.lineTo(-3 + gallop, 1);
+    ctx.moveTo(6, -11);  ctx.lineTo(8 + gallop, 1);
+    ctx.moveTo(9, -11);  ctx.lineTo(11 - gallop, 1);
+    ctx.stroke();
+    // Horse body & neck
+    ctx.fillStyle = '#754424';
+    ctx.beginPath(); ctx.ellipse(0, -15 + subtleShiftY, 13, 6.2, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(7, -18 + subtleShiftY); ctx.lineTo(14, -27 + subtleShiftY); ctx.lineTo(19, -24 + subtleShiftY); ctx.lineTo(12, -13 + subtleShiftY); ctx.closePath(); ctx.fill();
+    // Crimson saddle cloth with gold trim
+    ctx.fillStyle = '#9e1c1c'; ctx.fillRect(-6, -20 + subtleShiftY, 12, 7);
+    ctx.strokeStyle = '#f0ca65'; ctx.lineWidth = 1; ctx.strokeRect(-6, -20 + subtleShiftY, 12, 7);
+    // Rider sprite mounted cleanly on horseback
+    if(img){
+      const rH = 29, rW = rH * (img.width / img.height);
+      ctx.drawImage(img, 0, 0, img.width, Math.floor(img.height * 0.72), -rW*0.5, -40 + subtleShiftY, rW, rH * 0.78);
+    }
+  } else if(img){
     const targetH = (u.role === 'praetorian') ? 45 : (u.role === 'legionary' || u.role === 'archer' ? 41 : (u.role === 'velites' ? 36 : 38));
     const targetW = targetH * (img.width / img.height);
     if(u.facing < 0) ctx.scale(-1, 1);
@@ -1742,7 +3262,7 @@ function drawUnit(ctx, u){
   ctx.restore();
 
   // Rank stars above promoted Roman soldiers (Rank 2..5)
-  if(u.team === 'rome' && u.rank >= 2 && (u.role==='legionary'||u.role==='archer'||u.role==='praetorian'||u.role==='velites')){
+  if(isRomanSoldier(u) && u.rank >= 2){
     const rk = getRankInfo(u.rank);
     ctx.save();
     ctx.font = 'bold 9px sans-serif';
@@ -1784,15 +3304,22 @@ function drawProjectiles(ctx){
     ctx.strokeStyle = 'rgba(255,244,200,0.32)';
     ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p.x, p.y); ctx.stroke();
-    // Wooden arrow shaft + steel tip + white fletching
     ctx.translate(p.x, p.y);
-    ctx.rotate(ang);
-    ctx.strokeStyle = '#5a3a1c'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(3, 0); ctx.stroke();
-    ctx.fillStyle = '#dde4ec';
-    ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(1, -2.4); ctx.lineTo(1, 2.4); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#fff5d8'; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(-14, -2.5); ctx.moveTo(-11, 0); ctx.lineTo(-14, 2.5); ctx.stroke();
+    if(pr.isBoulder){
+      // Heavy Roman Onager catapult limestone boulder with ember halo
+      ctx.fillStyle = 'rgba(255,120,30,0.45)';
+      ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#c4baa8'; ctx.strokeStyle = '#524b40'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(0, 0, 5.2, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.rotate(ang);
+      ctx.strokeStyle = '#5a3a1c'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(3, 0); ctx.stroke();
+      ctx.fillStyle = '#dde4ec';
+      ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(1, -2.4); ctx.lineTo(1, 2.4); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#fff5d8'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(-14, -2.5); ctx.moveTo(-11, 0); ctx.lineTo(-14, 2.5); ctx.stroke();
+    }
     ctx.restore();
   }
 }
@@ -1833,15 +3360,41 @@ function drawDecor(ctx, d){
 /* ==================== SIMULATION LOOP ==================== */
 let prodAcc = 0, autoSaveAcc = 0;
 
-function fireArrow(sx, sy, targetUnit, dmg){
-  const dist = Math.hypot(targetUnit.gx - sx, targetUnit.gy - sy);
+function fireArrow(sx, sy, targetObj, dmg, targetKind='unit', isBoulder=false){
+  const tgx = targetObj.gx != null ? targetObj.gx : (targetObj.x != null ? targetObj.x : targetObj.tx);
+  const tgy = targetObj.gy != null ? targetObj.gy : (targetObj.y != null ? targetObj.y : targetObj.ty);
+  const dist = Math.hypot(tgx - sx, tgy - sy);
   world.projectiles.push({
-    sx, sy, tx: targetUnit.gx, ty: targetUnit.gy,
-    targetId: targetUnit.id, dmg,
-    baseE: Math.max(getElev(Math.floor(sx), Math.floor(sy)), getElev(Math.floor(targetUnit.gx), Math.floor(targetUnit.gy))) + 14,
-    arcH: Math.min(68, 22 + dist * 4.5),
-    t: 0, dur: Math.max(0.28, dist * 0.085)
+    sx, sy, tx: tgx, ty: tgy,
+    targetId: targetObj.id, targetKind, dmg, isBoulder,
+    baseE: Math.max(getElev(Math.floor(sx), Math.floor(sy)), getElev(Math.floor(tgx), Math.floor(tgy))) + 14,
+    arcH: isBoulder ? Math.min(110, 42 + dist * 6.5) : Math.min(68, 22 + dist * 4.5),
+    t: 0, dur: Math.max(0.28, dist * (isBoulder ? 0.11 : 0.085))
   });
+}
+
+function damageBarbarianBuilding(bb, dmg){
+  if(!bb || bb.hp <= 0) return;
+  bb.hp = Math.max(0, bb.hp - dmg);
+  if(bb.hp <= 0){
+    world.barbBuildings = world.barbBuildings.filter(x => x.id !== bb.id);
+    if(world.barbCtrl) world.barbCtrl.camps = world.barbCtrl.camps.filter(c => c.id !== bb.id);
+    if(world.ruinMgr) world.ruinMgr.spawnRuin(bb.tx, bb.ty, 'barbarian', 0);
+    world.res.gold += 50;
+    spawnFloatText(bb.tx, bb.ty, '+50 🪙 Razed!', '#ffe066');
+    showToast(`🔥 Destroyed ${BARB_BUILDINGS[bb.type]?.name || 'Barbarian Camp'}! +50 Gold bounty!`);
+    updateHUD();
+  }
+}
+
+function applyDamageToBarbUnit(bu, rawDmg, isRanged=false){
+  if(!bu || bu.hp <= 0) return;
+  const st = BARB_UNIT_STATS[bu.archetype] || {};
+  let dmg = rawDmg;
+  if(isRanged && st.missileMitigation) dmg *= (1 - st.missileMitigation);
+  dmg = Math.max(3, dmg - (bu.arm || 0) * 0.45);
+  bu.hp -= dmg;
+  bu.ambushReady = false;
 }
 
 function updateSim(dt){
@@ -1850,11 +3403,18 @@ function updateSim(dt){
   prodAcc += dt;
   autoSaveAcc += dt;
 
+  if(world.festivalTimer > 0){
+    world.festivalTimer = Math.max(0, world.festivalTimer - dt);
+  }
+
   // Periodic Settlers II Economy & Forestry Cycle (every 4.5s)
   if(prodAcc >= 4.5){
     prodAcc -= 4.5;
     const hasBakery = world.buildings.some(b => b.type === 'bakery');
+    const hasPigFarm = world.buildings.some(b => b.type === 'pigfarm');
+    const hasWell = world.buildings.some(b => b.type === 'well');
     const hasFarm = world.buildings.some(b => b.type === 'farm');
+    const festMult = world.festivalTimer > 0 ? 1.50 : 1.0;
 
     for(const b of world.buildings){
       const def = BUILDINGS[b.type];
@@ -1868,11 +3428,14 @@ function updateSim(dt){
       }
 
       if(b.type === 'mine' && b.veinKind){
-        const mult = hasBakery ? 1.4 : 1.0;
+        const mult = (1.0 + (hasBakery ? 0.40 : 0) + (hasPigFarm ? 0.25 : 0)) * festMult;
         if(b.veinKind === 'gold') world.res.gold += Math.round(10 * mult);
         else world.res.ore += Math.round(10 * mult);
       } else if(def.prod){
-        for(const k of Object.keys(def.prod)) world.res[k] = (world.res[k]||0) + def.prod[k];
+        for(const k of Object.keys(def.prod)){
+          const foodBoost = (k === 'food' && hasWell) ? 1.25 : 1.0;
+          world.res[k] = (world.res[k]||0) + Math.round(def.prod[k] * foodBoost * festMult);
+        }
       }
 
       if(def.bonusWith === 'farm' && hasFarm && def.bonusAmt){
@@ -1889,7 +3452,7 @@ function updateSim(dt){
           const idx = idxAt(tgx, tgy);
           if(world.tiles[idx] === 0 && !world.occ[idx] && !world.roads[idx]){
             const exists = world.trees.some(tr => Math.hypot(tr.gx - tgx, tr.gy - tgy) < 1.2);
-            if(!exists) world.trees.push({gx:tgx, gy:tgy, scale:0.85+Math.random()*0.35, flip:Math.random()>0.5?1:-1, wood:45, growth:0.35});
+            if(!exists){ world.trees.push({gx:tgx, gy:tgy, scale:0.85+Math.random()*0.35, flip:Math.random()>0.5?1:-1, wood:45, growth:0.35}); rebuildTreeDensity(); }
           }
         }
       }
@@ -1906,7 +3469,7 @@ function updateSim(dt){
       // Castellum Fortress trains nearby Roman soldiers with passive XP toward next Rank!
       if(def.trainsXP){
         for(const u of world.units){
-          if(u.team === 'rome' && (u.role==='legionary'||u.role==='archer'||u.role==='praetorian'||u.role==='velites') && u.rank < RANKS.length){
+          if(isRomanSoldier(u) && u.rank < RANKS.length){
             if(Math.hypot(u.gx - b.gx, u.gy - b.gy) < 12){
               u.xp += 18;
               if(u.xp >= getRankInfo(u.rank).xpNeed) promoteUnit(u, false);
@@ -1926,9 +3489,32 @@ function updateSim(dt){
         world.particles.push({x: p.x + 6, y: p.y - 42, vy: -12, vx: 6, life: 3.2, max: 3.2, sz: 6});
       }
     }
+    world.romanFlags = world.buildings
+      .filter(b => b.type !== 'forum' && b.type !== 'road')
+      .slice(0, 12)
+      .map(b => ({ tx: b.gx + (b.sz||1)*0.5, ty: b.gy + (b.sz||1) + 0.4, goods: ['grain','timber','iron'] }));
     checkMissions();
     updateHUD();
   }
+
+  // Update Dynamic Roads, Ruins, Barbarian Raid Controller & Raid Countdown Banner
+  if(world.roadSys) world.roadSys.updateDecay(dt);
+  if(world.ruinMgr) world.ruinMgr.update(dt);
+  if(world.barbCtrl){
+    syncBarbSimBridge();
+    world.barbCtrl.update(dt);
+  }
+  if(world.raidBeacon){
+    world.raidBeacon.timer -= dt;
+    if(world.raidBeacon.timer <= 0){
+      world.raidBeacon = null;
+      document.getElementById('raidAlert').classList.remove('show');
+    } else {
+      document.getElementById('raidAlertTxt').textContent = `BARBARIAN RAID IN ${Math.ceil(world.raidBeacon.timer)}s — TAP TO VIEW`;
+    }
+  }
+
+  const barbUnits = world.barbCtrl ? world.barbCtrl.getAllUnits() : [];
 
   // Defensive Watchtower & Fortress automated arrow volleys
   for(const b of world.buildings){
@@ -1936,15 +3522,21 @@ function updateSim(dt){
     if(!def || !def.towerRange) continue;
     b.fireCd = Math.max(0, (b.fireCd || 0) - dt);
     if(b.fireCd <= 0){
-      let target = null, bestD = def.towerRange;
+      const bcx = b.gx + b.sz*0.5, bcy = b.gy + b.sz*0.5;
+      let target = null, targetKind = 'unit', bestD = def.towerRange;
       for(const u of world.units){
         if(u.hp <= 0 || u.team !== 'enemy') continue;
-        const d = Math.hypot(u.gx - (b.gx + b.sz*0.5), u.gy - (b.gy + b.sz*0.5));
-        if(d < bestD){ bestD = d; target = u; }
+        const d = Math.hypot(u.gx - bcx, u.gy - bcy);
+        if(d < bestD){ bestD = d; target = u; targetKind = 'unit'; }
+      }
+      for(const bu of barbUnits){
+        if(bu.hp <= 0 || !world.barbCtrl.isDetectedByRome(bu)) continue;
+        const d = Math.hypot(bu.x - bcx, bu.y - bcy);
+        if(d < bestD){ bestD = d; target = bu; targetKind = 'barb'; }
       }
       if(target){
-        fireArrow(b.gx + b.sz*0.5, b.gy + b.sz*0.5, target, def.towerAtk);
-        b.fireCd = 1.35;
+        fireArrow(bcx, bcy, target, def.towerAtk, targetKind);
+        b.fireCd = 1.25;
       }
     }
   }
@@ -1953,43 +3545,109 @@ function updateSim(dt){
   for(const pr of world.projectiles){
     pr.t += dt;
     if(pr.t >= pr.dur){
-      const victim = world.units.find(u => u.id === pr.targetId);
-      if(victim && victim.hp > 0) victim.hp -= pr.dmg;
+      if(pr.targetKind === 'barb'){
+        const bu = barbUnits.find(x => x.id === pr.targetId);
+        if(bu) applyDamageToBarbUnit(bu, pr.dmg, true);
+      } else if(pr.targetKind === 'barb_bldg'){
+        const bb = world.barbBuildings.find(x => x.id === pr.targetId);
+        if(bb) damageBarbarianBuilding(bb, pr.dmg);
+      } else {
+        const victim = world.units.find(u => u.id === pr.targetId);
+        if(victim && victim.hp > 0) victim.hp -= pr.dmg;
+      }
     }
   }
   world.projectiles = world.projectiles.filter(pr => pr.t < pr.dur);
 
+  // Barbarian Warriors engage nearby Roman soldiers (+35% Forest Ambush & Chieftain Carnyx Aura)
+  for(const band of (world.barbCtrl ? world.barbCtrl.warbands : [])){
+    const chieftain = band.units.find(u => u.archetype === 'chieftain' && u.hp > 0) || null;
+    for(const bu of band.units){
+      if(bu.hp <= 0) continue;
+      let nearRome = null, bestRD = (BARB_UNIT_STATS[bu.archetype]?.range || 1) + 4.5;
+      for(const ru of world.units){
+        if(ru.team !== 'rome' || ru.hp <= 0) continue;
+        if(ru.role === 'citizen' || ru.role === 'geologist') continue;
+        const d = Math.hypot(ru.gx - bu.x, ru.gy - bu.y);
+        if(d < bestRD){ bestRD = d; nearRome = ru; }
+      }
+      if(nearRome){
+        const st = BARB_UNIT_STATS[bu.archetype] || {range:1};
+        const { dmgMult, spdMult } = world.barbCtrl.getCombatModifiers(bu, chieftain);
+        if(bestRD > st.range + 0.45){
+          world.barbCtrl.stepUnitToward(bu, nearRome.gx, nearRome.gy, dt, spdMult);
+        } else if((bu.attackCooldown || 0) <= 0){
+          const wasAmbush = bu.ambushReady && getTreeDensityAt(bu.x, bu.y) >= 0.65;
+          const dmg = bu.atk * dmgMult;
+          if(st.range > 1.5){
+            fireArrow(bu.x, bu.y, nearRome, dmg, 'unit');
+          } else {
+            nearRome.hp -= dmg;
+          }
+          if(wasAmbush) spawnFloatText(bu.x, bu.y, 'AMBUSH! +35%', '#ff6b4a');
+          bu.ambushReady = false;
+          bu.attackCooldown = 1.25;
+        }
+      }
+    }
+  }
+
   // Auto-save every 8s
   if(autoSaveAcc >= 8){ autoSaveAcc = 0; saveGame(true); }
 
-  // Update Units (Combat, Ranged Archers, XP Rank-Ups & Grounded Walking)
+  // Update Units (Combat, Archers, Cavalry, Catapults, XP Rank-Ups & Grounded Walking)
   const hasSmith = world.buildings.some(b => b.type === 'blacksmith');
+  const hasVineyard = world.buildings.some(b => b.type === 'vineyard');
+  const hasBaths = world.buildings.some(b => b.type === 'baths');
+  const armyAtkMult = (hasSmith ? 1.30 : 1.0) * (hasVineyard ? 1.15 : 1.0) * (world.festivalTimer > 0 ? 1.25 : 1.0);
   for(const u of world.units){
     if(u.hp <= 0) continue;
 
-    if(u.role === 'legionary' || u.role === 'praetorian' || u.role === 'velites' || u.role === 'archer' || u.team === 'enemy'){
-      let nearest = null, bestD = u.ranged ? 10.5 : 8.5;
+    if(isRomanSoldier(u) || u.team === 'enemy'){
+      let nearest = null, nearKind = 'unit', bestD = u.ranged ? 10.5 : 8.5;
       for(const other of world.units){
         if(other.hp <= 0 || other.team === u.team) continue;
         const d = Math.hypot(other.gx - u.gx, other.gy - u.gy);
-        if(d < bestD){ bestD = d; nearest = other; }
+        if(d < bestD){ bestD = d; nearest = other; nearKind = 'unit'; }
+      }
+      if(u.team === 'rome'){
+        for(const bu of barbUnits){
+          if(bu.hp <= 0 || !world.barbCtrl.isDetectedByRome(bu)) continue;
+          const d = Math.hypot(bu.x - u.gx, bu.y - u.gy);
+          if(d < bestD){ bestD = d; nearest = bu; nearKind = 'barb'; }
+        }
+        if(!nearest){
+          let bBestD = u.ranged ? 10.0 : 7.5;
+          for(const bb of world.barbBuildings){
+            if(bb.hp <= 0) continue;
+            const d = Math.hypot(bb.tx - u.gx, bb.ty - u.gy);
+            if(d < bBestD){ bBestD = d; nearest = bb; nearKind = 'barb_bldg'; bestD = d; }
+          }
+        }
       }
       if(nearest){
-        const engageRange = u.ranged ? u.range : 1.4;
+        const nx = nearKind === 'barb' ? nearest.x : (nearKind === 'barb_bldg' ? nearest.tx : nearest.gx);
+        const ny = nearKind === 'barb' ? nearest.y : (nearKind === 'barb_bldg' ? nearest.ty : nearest.gy);
+        const engageRange = u.ranged ? u.range : (nearKind === 'barb_bldg' ? 2.4 : 1.45);
         if(bestD > engageRange){
-          u.tx = nearest.gx; u.ty = nearest.gy;
+          u.tx = nx; u.ty = ny;
         } else {
           u.tx = u.gx; u.ty = u.gy;
-          const isoDx = (nearest.gx - u.gx) - (nearest.gy - u.gy);
+          const isoDx = (nx - u.gx) - (ny - u.gy);
           if(Math.abs(isoDx) > 0.05) u.facing = isoDx >= 0 ? 1 : -1;
           u.taskTimer += dt;
           const atkCd = u.ranged ? 1.15 : 0.85;
           if(u.taskTimer >= atkCd){
             u.taskTimer = 0;
-            const bonus = (u.team === 'rome' && hasSmith) ? 1.30 : 1.0;
-            const dmg = u.atk * bonus;
+            const bonus = (u.team === 'rome') ? armyAtkMult : 1.0;
+            const siegeBonus = (u.siege && nearKind === 'barb_bldg') ? 2.0 : 1.0;
+            const dmg = u.atk * bonus * siegeBonus;
             if(u.ranged){
-              fireArrow(u.gx, u.gy, nearest, dmg);
+              fireArrow(u.gx, u.gy, nearest, dmg, nearKind, !!u.siege);
+            } else if(nearKind === 'barb'){
+              applyDamageToBarbUnit(nearest, dmg, false);
+            } else if(nearKind === 'barb_bldg'){
+              damageBarbarianBuilding(nearest, dmg);
             } else {
               nearest.hp -= dmg;
             }
@@ -2016,14 +3674,33 @@ function updateSim(dt){
     // Smooth Grounded Walking Movement
     const dist = Math.hypot(u.tx - u.gx, u.ty - u.gy);
     if(dist > 0.08){
-      const onRoad = inBounds(Math.floor(u.gx), Math.floor(u.gy)) && world.roads[idxAt(Math.floor(u.gx), Math.floor(u.gy))] > 0;
-      const step = Math.min(dist, u.spd * (onRoad ? 1.50 : 1.0) * dt);
+      const curIx = Math.floor(u.gx), curIy = Math.floor(u.gy);
+      const onRoad = inBounds(curIx, curIy) && world.roads[idxAt(curIx, curIy)] > 0;
+      const dynRoadMult = world.roadSys ? world.roadSys.getSpeedMultiplier(curIx, curIy) : 1.0;
+      const spdMult = Math.max(onRoad ? 1.50 : 1.0, dynRoadMult) * (u.team === 'rome' && hasBaths ? 1.20 : 1.0);
+      const step = Math.min(dist, u.spd * spdMult * dt);
       const dx = (u.tx - u.gx) / dist, dy = (u.ty - u.gy) / dist;
       const nx = u.gx + dx * step, ny = u.gy + dy * step;
       const ix = Math.floor(nx), iy = Math.floor(ny);
       const canWalk = inBounds(ix, iy) && (world.tiles[idxAt(ix, iy)] !== 1 || world.roads[idxAt(ix, iy)] === 2);
       if(canWalk){
         u.gx = nx; u.gy = ny;
+        if(u.team === 'rome' && world.roadSys && (u._ltx !== ix || u._lty !== iy)){
+          u._ltx = ix; u._lty = iy;
+          if(world.tiles[idxAt(ix, iy)] !== 1) world.roadSys.recordTraversal(ix, iy);
+        }
+        if(u.team === 'rome' && world.barbCtrl && world.barbCtrl.droppedCrates.length){
+          for(let ci = world.barbCtrl.droppedCrates.length - 1; ci >= 0; ci--){
+            const cr = world.barbCtrl.droppedCrates[ci];
+            if(Math.hypot(cr.tx - u.gx, cr.ty - u.gy) < 1.8){
+              const gain = 15 * Math.max(1, cr.items.length);
+              world.res.gold += gain; world.res.wood += 12;
+              spawnFloatText(cr.tx, cr.ty, `+${gain} 🪙 Recovered!`, '#ffe57f');
+              world.barbCtrl.droppedCrates.splice(ci, 1);
+              updateHUD();
+            }
+          }
+        }
         const isoDx = dx - dy;
         if(Math.abs(isoDx) > 0.05) u.facing = isoDx >= 0 ? 1 : -1;
         u.walkPhase += dt * 7.2; // Natural human stride rhythm
@@ -2067,6 +3744,8 @@ function updateSim(dt){
 
   for(const ds of world.dust){ ds.life -= dt; ds.sz += dt * 4.5; }
   world.dust = world.dust.filter(ds => ds.life > 0);
+  for(const ft of world.floatTexts){ ft.y -= 18 * dt; ft.life -= dt; }
+  world.floatTexts = world.floatTexts.filter(ft => ft.life > 0);
 
   for(const b of world.birds){
     b.x += b.vx * dt; b.y += b.vy * dt; b.phase += dt * 8;
@@ -2177,12 +3856,74 @@ function render(){
     if(p.x < minWX-60 || p.x > maxWX+60 || p.y < minWY-80 || p.y > maxWY+60) continue;
     drawList.push({depth: u.gx + u.gy + 0.28, fn: () => drawUnit(ctx, u)});
   }
+  if(world.ruinMgr){
+    for(const r of world.ruinMgr.ruins){
+      const p = gridToScreen(r.tx, r.ty, getElev(Math.floor(r.tx), Math.floor(r.ty)));
+      if(p.x < minWX-140 || p.x > maxWX+140 || p.y < minWY-140 || p.y > maxWY+140) continue;
+      drawList.push({depth: r.tx + r.ty + 0.25, fn: () => {
+        drawBarbarianBuilding(ctx, BARB_SPRITES, r, p.x, p.y, world.time);
+        if(r.faction === 'roman' && r.salvageStone > 0){
+          ctx.fillStyle = 'rgba(20,15,10,0.78)'; ctx.fillRect(p.x - 24, p.y - 42, 48, 13);
+          ctx.fillStyle = '#ffe58f'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(`+${r.salvageStone}🪨 Tap`, p.x, p.y - 32.5);
+        }
+      }});
+    }
+  }
+
+  for(const bb of world.barbBuildings){
+    const p = gridToScreen(bb.tx, bb.ty, getElev(Math.floor(bb.tx), Math.floor(bb.ty)));
+    if(p.x < minWX-220 || p.x > maxWX+220 || p.y < minWY-220 || p.y > maxWY+220) continue;
+    drawList.push({depth: bb.tx + bb.ty + 1.1, fn: () => {
+      drawBarbarianBuilding(ctx, BARB_SPRITES, bb, p.x, p.y, world.time);
+      if(bb.hp < bb.maxHp && bb.hp > 0){
+        const bw = 42, r = Math.max(0, bb.hp / bb.maxHp);
+        ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(p.x - bw/2, p.y - 76, bw, 5);
+        ctx.fillStyle = '#e84838'; ctx.fillRect(p.x - bw/2, p.y - 76, bw * r, 5);
+      }
+    }});
+  }
+
+  if(world.barbCtrl){
+    for(const bu of world.barbCtrl.getAllUnits()){
+      const p = gridToScreen(bu.x, bu.y, getElev(Math.floor(bu.x), Math.floor(bu.y)));
+      if(p.x < minWX-60 || p.x > maxWX+60 || p.y < minWY-80 || p.y > maxWY+60) continue;
+      const detected = world.barbCtrl.isDetectedByRome(bu);
+      const inForest = getTreeDensityAt(bu.x, bu.y) >= 0.65;
+      if(!detected && inForest) continue;
+      drawList.push({depth: bu.x + bu.y + 0.30, fn: () => drawBarbarianUnit(ctx, bu, p.x, p.y, world.time)});
+    }
+    for(const cr of world.barbCtrl.droppedCrates){
+      const p = gridToScreen(cr.tx, cr.ty, getElev(Math.floor(cr.tx), Math.floor(cr.ty)));
+      if(p.x < minWX-40 || p.x > maxWX+40 || p.y < minWY-40 || p.y > maxWY+40) continue;
+      drawList.push({depth: cr.tx + cr.ty + 0.2, fn: () => {
+        const pulse = 0.5 + 0.5 * Math.sin(world.time * 5);
+        ctx.save();
+        ctx.strokeStyle = `rgba(255,218,88,${0.5 + pulse*0.4})`; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y + 1, 10 + pulse*3, 5 + pulse*1.5, 0, 0, Math.PI*2); ctx.stroke();
+        ctx.fillStyle = '#9c6830'; ctx.fillRect(p.x - 5, p.y - 7, 10, 8);
+        ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 1.2; ctx.strokeRect(p.x - 5, p.y - 7, 10, 8);
+        ctx.restore();
+      }});
+    }
+  }
+
   for(const boat of world.boats){
     drawList.push({depth: boat.gx + boat.gy + 0.2, fn: () => drawBoat(ctx, boat)});
   }
 
   drawList.sort((a, b) => a.depth - b.depth);
   for(const item of drawList) item.fn();
+
+  if(world.raidBeacon){
+    const bp = gridToScreen(world.raidBeacon.tx, world.raidBeacon.ty, getElev(Math.floor(world.raidBeacon.tx), Math.floor(world.raidBeacon.ty)));
+    const ph = (world.time * 1.4) % 1;
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,75,45,${(1 - ph) * 0.9})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(bp.x, bp.y, 20 + ph * 64, 10 + ph * 32, 0, 0, Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
 
   // Flying Parabolic Arrows
   drawProjectiles(ctx);
@@ -2200,6 +3941,14 @@ function render(){
     ctx.beginPath();
     ctx.moveTo(b.x - 6, b.y + flap); ctx.quadraticCurveTo(b.x - 2, b.y - 3, b.x, b.y);
     ctx.quadraticCurveTo(b.x + 2, b.y - 3, b.x + 6, b.y + flap); ctx.stroke();
+  }
+  for(const ft of world.floatTexts){
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, ft.life / ft.max);
+    ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#000'; ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+    ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y);
+    ctx.restore();
   }
 
   // Ghost Placement Preview
@@ -2241,6 +3990,21 @@ function drawMinimap(){
   }
   for(const b of world.buildings){
     mx.fillStyle = '#ffe17a'; mx.fillRect(b.gx - 1, b.gy - 1, b.sz + 2, b.sz + 2);
+  }
+  for(const bb of world.barbBuildings){
+    mx.fillStyle = bb.bonfireFlaring ? '#ff9922' : '#d93829';
+    mx.fillRect(bb.tx - 1.5, bb.ty - 1.5, 4, 4);
+  }
+  if(world.barbCtrl){
+    for(const bu of world.barbCtrl.getAllUnits()){
+      if(!world.barbCtrl.isDetectedByRome(bu) && getTreeDensityAt(bu.x, bu.y) >= 0.65) continue;
+      mx.fillStyle = '#ff5233'; mx.fillRect(bu.x, bu.y, 2.6, 2.6);
+    }
+  }
+  if(world.raidBeacon){
+    const ph = (world.time * 2.2) % 1;
+    mx.strokeStyle = '#ff4422'; mx.lineWidth = 1.6;
+    mx.beginPath(); mx.arc(world.raidBeacon.tx, world.raidBeacon.ty, 3 + ph * 12, 0, Math.PI*2); mx.stroke();
   }
   for(const u of world.units){
     mx.fillStyle = u.team === 'rome' ? '#ffffff' : '#ff3d3d';
@@ -2374,7 +4138,7 @@ function handleMapTap(sx, sy){
   if(world.placeMode){
     if(world.placeMode.mode === 'prospect'){ sendGeologistTo(gx, gy); return; }
     if(world.placeMode.mode === 'march'){
-      const army = world.units.filter(u => u.team === 'rome' && (u.role==='legionary'||u.role==='archer'||u.role==='praetorian'||u.role==='velites'));
+      const army = world.units.filter(u => isRomanSoldier(u));
       army.forEach((u, idx) => {
         u.tx = gx + ((idx%4)-1.5)*1.15;
         u.ty = gy + Math.floor(idx/4)*1.15;
@@ -2403,6 +4167,48 @@ function handleMapTap(sx, sy){
       world.placeMode.valid = checkPlaceValid('mine', v.gx, v.gy);
       document.getElementById('btnPlaceOk').disabled = !world.placeMode.valid;
       document.getElementById('placeInfo').textContent = `Build ${v.kind.toUpperCase()} Mine here?`;
+      return;
+    }
+  }
+
+  if(world.barbCtrl && world.barbCtrl.droppedCrates.length){
+    for(let ci = world.barbCtrl.droppedCrates.length - 1; ci >= 0; ci--){
+      const cr = world.barbCtrl.droppedCrates[ci];
+      if(Math.hypot(cr.tx - g.gx, cr.ty - g.gy) < 1.8){
+        const gain = 15 * Math.max(1, cr.items.length);
+        world.res.gold += gain; world.res.wood += 12;
+        spawnFloatText(cr.tx, cr.ty, `+${gain} 🪙 Loot!`, '#ffe57f');
+        showToast(`🪙 Reclaimed plundered Roman supplies (+${gain} Gold, +12 Timber)!`);
+        world.barbCtrl.droppedCrates.splice(ci, 1);
+        updateHUD();
+        return;
+      }
+    }
+  }
+
+  if(world.ruinMgr){
+    for(const r of world.ruinMgr.ruins){
+      if(Math.hypot(r.tx - g.gx, r.ty - g.gy) < 1.9){
+        showInspectRuin(r);
+        return;
+      }
+    }
+  }
+
+  if(world.barbCtrl){
+    for(const bu of world.barbCtrl.getAllUnits()){
+      if(!world.barbCtrl.isDetectedByRome(bu) && getTreeDensityAt(bu.x, bu.y) >= 0.65) continue;
+      const p = gridToScreen(bu.x, bu.y, getElev(Math.floor(bu.x), Math.floor(bu.y)));
+      if(Math.hypot(p.x - wp.x, (p.y - 12) - wp.y) < 28){
+        showInspectBarbUnit(bu);
+        return;
+      }
+    }
+  }
+
+  for(const bb of world.barbBuildings){
+    if(Math.hypot(bb.tx - g.gx, bb.ty - g.gy) < 2.2){
+      showInspectBarbBuilding(bb);
       return;
     }
   }
@@ -2508,7 +4314,7 @@ function showInspectUnit(u){
   const img = document.getElementById('inspectPortrait');
   const src = getPortraitSrc(u.role);
   if(src){ img.src = src; img.style.display = 'block'; } else { img.style.display = 'none'; }
-  const isMil = (u.team === 'rome' && (u.role==='legionary'||u.role==='archer'||u.role==='praetorian'||u.role==='velites'));
+  const isMil = (isRomanSoldier(u));
   const rk = getRankInfo(u.rank);
   document.getElementById('insName').textContent = `${u.name}`;
   const rkEl = document.getElementById('insRank');
@@ -2562,12 +4368,34 @@ function showInspectBuilding(b){
   document.getElementById('insSub').textContent = b.veinKind ? `Mining ${b.veinKind.toUpperCase()} vein for Rome.` : def.desc;
   const acts = document.getElementById('insActions');
   acts.innerHTML = '';
-  if(b.type === 'castra' || b.type === 'fortress'){
+  if(b.type === 'castra' || b.type === 'fortress' || b.type === 'stables' || b.type === 'siege'){
     const bArm = document.createElement('button');
     bArm.className = 'mini-btn pri';
     bArm.textContent = '🦅 Army & Ranks';
     bArm.onclick = () => openArmyDrawer();
     acts.appendChild(bArm);
+  }
+  if(b.type === 'market'){
+    const bTrd = document.createElement('button');
+    bTrd.className = 'mini-btn gold';
+    bTrd.textContent = '⚖ Trade Goods';
+    bTrd.onclick = () => openMarketDrawer();
+    acts.appendChild(bTrd);
+  }
+  if(b.type === 'colosseum'){
+    const bFest = document.createElement('button');
+    bFest.className = 'mini-btn gold';
+    bFest.textContent = world.festivalTimer > 0 ? `🎉 Games Active (${Math.ceil(world.festivalTimer)}s)` : '🏟 Host Games (🪙60)';
+    bFest.onclick = () => {
+      if(world.festivalTimer > 0){ showToast(`🎉 Gladiatorial Games active for ${Math.ceil(world.festivalTimer)}s!`); return; }
+      if(world.res.gold < 60){ showToast('Need 🪙60 Gold Coins to host Gladiatorial Games!'); return; }
+      world.res.gold -= 60;
+      world.festivalTimer = 45;
+      updateHUD();
+      showToast('🏟 GLADIATORIAL GAMES! +50% Production & +25% Legion Attack for 45s!');
+      showInspectBuilding(b);
+    };
+    acts.appendChild(bFest);
   }
   const bZoom = document.createElement('button');
   bZoom.className = 'mini-btn';
@@ -2577,6 +4405,87 @@ function showInspectBuilding(b){
     world.cam.x = p.x; world.cam.y = p.y; world.cam.zoom = 1.85;
   };
   acts.appendChild(bZoom);
+  card.classList.add('show');
+}
+
+function showInspectRuin(r){
+  const card = document.getElementById('inspectCard');
+  const img = document.getElementById('inspectPortrait');
+  const spr = BARB_SPRITES[r.type];
+  if(spr){ img.src = spr.canvas.toDataURL(); img.style.display = 'block'; } else { img.style.display = 'none'; }
+  document.getElementById('insName').textContent = r.faction === 'roman' ? 'Crumbled Roman Ruin' : 'Burned Barbarian Ruin';
+  document.getElementById('insRank').style.display = 'none';
+  document.getElementById('insSub').textContent = r.faction === 'roman'
+    ? `Salvageable masonry: +${r.salvageStone} Stone.`
+    : `Charred timber decays back to meadow in ${Math.max(1, Math.round(180 - (r.age||0)))}s.`;
+  const acts = document.getElementById('insActions');
+  acts.innerHTML = '';
+  const bClr = document.createElement('button');
+  bClr.className = 'mini-btn gold';
+  bClr.textContent = r.salvageStone > 0 ? `🔨 Salvage (+${r.salvageStone} 🪨)` : '🧹 Clear Ruin';
+  bClr.onclick = () => {
+    world.ruinMgr.clearByBuilder(r);
+    card.classList.remove('show');
+  };
+  acts.appendChild(bClr);
+  card.classList.add('show');
+}
+
+function showInspectBarbUnit(bu){
+  const card = document.getElementById('inspectCard');
+  document.getElementById('inspectPortrait').style.display = 'none';
+  const title = bu.archetype.charAt(0).toUpperCase() + bu.archetype.slice(1);
+  document.getElementById('insName').textContent = `Barbarian ${title}`;
+  const rkEl = document.getElementById('insRank');
+  rkEl.style.display = 'block';
+  const inFor = getTreeDensityAt(bu.x, bu.y) >= 0.65;
+  rkEl.textContent = (bu.ambushReady && inFor) ? '🌲 Forest Ambush Ready (+35% DMG)' : (bu.lootCount > 0 ? `💰 Carrying ${bu.lootCount} Plunder` : '⚔ Hostile Raider');
+  document.getElementById('insSub').textContent = `HP ${Math.round(bu.hp)}/${bu.maxHp} • ATK ${bu.atk} • ARM ${bu.arm}`;
+  const acts = document.getElementById('insActions');
+  acts.innerHTML = '';
+  const bAtk = document.createElement('button');
+  bAtk.className = 'mini-btn pri';
+  bAtk.textContent = '⚔ March Army to Intercept';
+  bAtk.onclick = () => {
+    const army = world.units.filter(u => isRomanSoldier(u));
+    army.forEach((u, idx) => { u.tx = bu.x + ((idx%3)-1); u.ty = bu.y + Math.floor(idx/3); });
+    showToast(`🦅 ${army.length} soldiers marching to intercept raiders!`);
+    card.classList.remove('show');
+  };
+  acts.appendChild(bAtk);
+  card.classList.add('show');
+}
+
+function showInspectBarbBuilding(bb){
+  const spec = BARB_BUILDINGS[bb.type] || {name:'Barbarian Camp'};
+  const card = document.getElementById('inspectCard');
+  const img = document.getElementById('inspectPortrait');
+  const spr = BARB_SPRITES[bb.type];
+  if(spr){ img.src = spr.canvas.toDataURL(); img.style.display = 'block'; } else { img.style.display = 'none'; }
+  document.getElementById('insName').textContent = spec.name;
+  const rkEl = document.getElementById('insRank');
+  if(bb.type === 'muster_camp'){
+    rkEl.style.display = 'block';
+    rkEl.textContent = bb.state === 'MUSTER'
+      ? `🔥 SIGNAL BONFIRE LIT — Raid in ${Math.ceil(bb.musterTimer)}s!`
+      : `📯 Raid Muster: ${Math.floor(bb.raidMeter || 0)}%`;
+  } else {
+    rkEl.style.display = 'none';
+  }
+  document.getElementById('insSub').textContent = `Hostile Structure • HP ${Math.round(bb.hp)}/${bb.maxHp} • Raze for +50 🪙`;
+  const acts = document.getElementById('insActions');
+  acts.innerHTML = '';
+  const bAtk = document.createElement('button');
+  bAtk.className = 'mini-btn pri';
+  bAtk.textContent = '⚔ Attack with Legions';
+  bAtk.onclick = () => {
+    const army = world.units.filter(u => isRomanSoldier(u));
+    if(!army.length){ showToast('Recruit soldiers at a Castra Barracks first!'); return; }
+    army.forEach((u, idx) => { u.tx = bb.tx + ((idx%3)-1)*1.4; u.ty = bb.ty + Math.floor(idx/3)*1.4; });
+    showToast(`🦅 ${army.length} Roman soldiers marching on ${spec.name}!`);
+    card.classList.remove('show');
+  };
+  acts.appendChild(bAtk);
   card.classList.add('show');
 }
 
@@ -2615,12 +4524,43 @@ function openBuildDrawer(){
   document.getElementById('drawer').classList.add('show');
 }
 
+function openMarketDrawer(){
+  document.getElementById('inspectCard').classList.remove('show');
+  document.getElementById('drwTitle').textContent = '⚖ MACELLUM IMPERIAL MARKET';
+  const body = document.getElementById('drwBody');
+  const trades = [
+    {label:'Sell 40 🪵 Timber → +25 🪙 Gold',   from:'wood',  fa:40, to:'gold',  ta:25},
+    {label:'Sell 40 🪨 Stone → +30 🪙 Gold',    from:'stone', fa:40, to:'gold',  ta:30},
+    {label:'Sell 40 🍞 Bread → +25 🪙 Gold',    from:'food',  fa:40, to:'gold',  ta:25},
+    {label:'Sell 25 ⛏ Ore → +35 🪙 Gold',      from:'ore',   fa:25, to:'gold',  ta:35},
+    {label:'Buy 40 🪵 Timber (🪙25 Gold)',      from:'gold',  fa:25, to:'wood',  ta:40},
+    {label:'Buy 40 🪨 Stone (🪙30 Gold)',       from:'gold',  fa:30, to:'stone', ta:40},
+    {label:'Buy 30 ⛏ Iron Ore (🪙35 Gold)',    from:'gold',  fa:35, to:'ore',   ta:30},
+    {label:'Buy 4 ⚔ Weapons (🪙45 Gold)',       from:'gold',  fa:45, to:'weapons',ta:4}
+  ];
+  body.innerHTML = `<p style="font-size:11.5px;color:var(--muted);margin:0 0 8px">Exchange surplus Roman goods with Mediterranean merchants:</p>` +
+    `<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">` +
+    trades.map((tr, i) => `<button class="mini-btn" style="padding:9px 8px;text-align:left" data-ti="${i}">${tr.label}</button>`).join('') +
+    `</div>`;
+  body.querySelectorAll('[data-ti]').forEach(btn => btn.onclick = () => {
+    const tr = trades[+btn.dataset.ti];
+    if((world.res[tr.from]||0) < tr.fa){ showToast(`Not enough ${tr.from} for this trade!`); return; }
+    world.res[tr.from] -= tr.fa;
+    world.res[tr.to] = (world.res[tr.to]||0) + tr.ta;
+    updateHUD();
+    showToast(`⚖ Trade complete: ${tr.label}`);
+  });
+  document.getElementById('drawer').classList.add('show');
+}
+
 function openArmyDrawer(){
   document.getElementById('inspectCard').classList.remove('show');
   document.getElementById('drwTitle').textContent = '🦅 ROMAN LEGIONS & RANKS';
   const hasCastra = world.buildings.some(b => b.type === 'castra' || b.type === 'fortress');
   const hasSmith = world.buildings.some(b => b.type === 'blacksmith');
-  const soldiers = world.units.filter(u => u.team === 'rome' && (u.role==='legionary'||u.role==='archer'||u.role==='praetorian'||u.role==='velites'));
+  const hasStables = world.buildings.some(b => b.type === 'stables');
+  const hasSiege = world.buildings.some(b => b.type === 'siege');
+  const soldiers = world.units.filter(u => isRomanSoldier(u));
   const avgRank = soldiers.length ? (soldiers.reduce((s,u)=>s+u.rank,0)/soldiers.length).toFixed(1) : '0';
 
   const body = document.getElementById('drwBody');
@@ -2638,13 +4578,13 @@ function openArmyDrawer(){
   }
   html += `<div class="card-grid">`;
   for(const [key, st] of Object.entries(ARMY_TYPES)){
-    const locked = !hasCastra || (st.needsBlacksmith && !hasSmith);
-    const thumbSrc = getPortraitSrc(key);
+    const locked = (!st.needsStables && !st.needsSiege && !hasCastra) || (st.needsBlacksmith && !hasSmith) || (st.needsStables && !hasStables) || (st.needsSiege && !hasSiege);
+    const thumbSrc = key === 'onager' ? (ASSETS.siege ? ASSETS.siege.toDataURL() : '') : (key === 'equites' ? (ASSETS.stables ? ASSETS.stables.toDataURL() : getPortraitSrc('legionary')) : getPortraitSrc(key));
     const costStr = `🍞${st.cost.food} 🪙${st.cost.gold}` + (st.cost.weapons ? ` ⚔${st.cost.weapons}` : '');
     html += `<div class="b-card ${locked?'locked':''}" data-ukey="${key}">
-      <div class="b-thumb">${thumbSrc?`<img src="${thumbSrc}">`:'⚔'}</div>
+      <div class="b-thumb">${thumbSrc?`<img src="${thumbSrc}">`:(key==='onager'?'🪨':'⚔')}</div>
       <div class="b-name">${st.name}</div>
-      <div class="b-desc">${st.desc}${st.needsBlacksmith && !hasSmith ? ' (Needs Blacksmith)' : ''}</div>
+      <div class="b-desc">${st.desc}</div>
       <div class="b-cost">${costStr}</div>
     </div>`;
   }
@@ -2675,15 +4615,17 @@ function openArmyDrawer(){
   body.querySelectorAll('.b-card').forEach(card => card.onclick = () => {
     const k = card.dataset.ukey;
     const st = ARMY_TYPES[k];
-    if(!hasCastra){ showToast('Build a Castra Barracks or Fortress first!'); return; }
+    if(st.needsStables && !hasStables){ showToast('Build Equiria Cavalry Stables (Military tab) first!'); return; }
+    if(st.needsSiege && !hasSiege){ showToast('Build a Ballistaria Siege Workshop (Military tab) first!'); return; }
+    if(!st.needsStables && !st.needsSiege && !hasCastra){ showToast('Build a Castra Barracks or Fortress first!'); return; }
     if(st.needsBlacksmith && !hasSmith){ showToast('Build a Fabrica Blacksmith to unlock Praetorians!'); return; }
     const pop = getPop();
-    if(pop.cur >= pop.cap){ showToast('Build a Domus Villa for more Population space!'); return; }
+    if(pop.cur >= pop.cap){ showToast('Build a Domus Villa, Granary or Baths for more Population!'); return; }
     if(world.res.food < st.cost.food || world.res.gold < st.cost.gold || world.res.weapons < st.cost.weapons){
       showToast('Not enough Food, Gold Coins, or Weapons!'); return;
     }
     world.res.food -= st.cost.food; world.res.gold -= st.cost.gold; world.res.weapons -= st.cost.weapons;
-    const spawnB = world.buildings.find(b => b.type === 'castra' || b.type === 'fortress');
+    const spawnB = (st.needsStables ? world.buildings.find(b => b.type === 'stables') : (st.needsSiege ? world.buildings.find(b => b.type === 'siege') : world.buildings.find(b => b.type === 'castra' || b.type === 'fortress'))) || world.buildings[0];
     const rnames = ['Aurelius','Cassius','Valens','Maximus','Flavius','Decimus','Tiberius','Corvus'];
     spawnUnit(k, spawnB.gx + 1.2 + (Math.random()-0.5), spawnB.gy + spawnB.sz + 0.6, rnames[world.nextId % rnames.length], 'rome', 1);
     updateHUD();
@@ -2720,7 +4662,11 @@ function saveGame(silent=false){
     units: world.units,
     veins: world.veins,
     boats: world.boats,
-    roads: Array.from(world.roads).reduce((a,v,i)=>{ if(v) a.push([i,v]); return a; }, [])
+    roads: Array.from(world.roads).reduce((a,v,i)=>{ if(v) a.push([i,v]); return a; }, []),
+    roadSys: world.roadSys ? world.roadSys.serialize() : null,
+    ruinMgr: world.ruinMgr ? world.ruinMgr.serialize() : null,
+    barbBuildings: world.barbBuildings,
+    barbCtrl: world.barbCtrl ? world.barbCtrl.serialize() : null
   };
   SafeStore.set(SAVE_KEY, JSON.stringify(payload));
   if(!silent) showToast('💾 Empire saved safely!');
@@ -2750,7 +4696,21 @@ function tryLoadSaved(){
     world.boats = d.boats || [];
     world.roads.fill(0);
     if(Array.isArray(d.roads)) for(const [idx, val] of d.roads) world.roads[idx] = val;
+    if(d.roadSys && world.roadSys) world.roadSys.deserialize(d.roadSys);
+    if(d.ruinMgr && world.ruinMgr) world.ruinMgr.deserialize(d.ruinMgr);
+    if(Array.isArray(d.barbBuildings)){
+      world.barbBuildings = d.barbBuildings;
+      if(world.barbCtrl){
+        world.barbCtrl.camps = [];
+        for(const bb of world.barbBuildings){
+          if(bb.type === 'muster_camp') world.barbCtrl.registerCamp(bb);
+        }
+        if(d.barbCtrl) world.barbCtrl.deserialize(d.barbCtrl);
+      }
+    }
     if(d.cam) world.cam = d.cam;
+    rebuildTreeDensity();
+    syncBarbSimBridge();
     rebuildAllChunks();
     checkMissions();
     updateHUD();
@@ -2814,6 +4774,36 @@ document.getElementById('btnReloadArt').onclick = () => { showToast('Reloading G
 document.getElementById('btnResetWorld').onclick = () => {
   SafeStore.del(SAVE_KEY); closeModals();
   generateWorld(world.mode); showToast('🏛 Founded a fresh 4× Roman Empire!');
+};
+document.getElementById('raidAlert').onclick = () => {
+  if(world.raidBeacon){
+    const p = gridToScreen(world.raidBeacon.tx, world.raidBeacon.ty, getElev(Math.floor(world.raidBeacon.tx), Math.floor(world.raidBeacon.ty)));
+    world.cam.x = p.x; world.cam.y = p.y; world.cam.zoom = 1.15; clampCamera();
+  }
+};
+document.getElementById('btnAudio').onclick = () => {
+  soundEnabled = !soundEnabled;
+  document.getElementById('btnAudio').textContent = soundEnabled ? '🔊' : '🔇';
+  if(soundEnabled) unlockAudio();
+  else if(world.barbCtrl) world.barbCtrl.audioCtx = null;
+  showToast(soundEnabled ? '🔊 Carnyx horn & audio enabled' : '🔇 Audio muted');
+};
+document.getElementById('btnTriggerRaid').onclick = () => {
+  unlockAudio();
+  closeModals();
+  if(world.barbBuildings.length === 0){
+    world.mode = 'frontier';
+    spawnBarbarianSettlements();
+    syncBarbSimBridge();
+  }
+  const camp = world.barbCtrl && world.barbCtrl.camps.find(c => c.hp > 0);
+  if(camp){
+    camp.state = 'IDLE';
+    camp.raidMeter = 100;
+    showToast('🔥 Barbarian Muster Camp bonfire flared! Carnyx horn in 5s...');
+    const p = gridToScreen(camp.tx, camp.ty, getElev(Math.floor(camp.tx), Math.floor(camp.ty)));
+    world.cam.x = p.x; world.cam.y = p.y; clampCamera();
+  }
 };
 document.getElementById('btnLighting').onclick = () => {
   world.tod = (world.tod + 1) % 3;

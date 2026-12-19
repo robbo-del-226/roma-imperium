@@ -2726,10 +2726,7 @@ function getChunkCanvas(cx, cy){
 
   const setWorldPattern = (pat, scaleX=1, scaleY=1) => {
     if(!pat || !pat.setTransform) return;
-    const m = new DOMMatrix();
-    m.translateSelf(-(originW.x - CH_OX), -(originW.y - CH_OY));
-    if(scaleX !== 1 || scaleY !== 1) m.scaleSelf(scaleX, scaleY);
-    pat.setTransform(m);
+    if(typeof DOMMatrix !== 'undefined'){ const m = new DOMMatrix(); m.translateSelf(-(originW.x - CH_OX), -(originW.y - CH_OY)); if(scaleX !== 1 || scaleY !== 1) m.scaleSelf(scaleX, scaleY); pat.setTransform(m); }
   };
   setWorldPattern(grassPat);
   setWorldPattern(rockPat);
@@ -3371,7 +3368,6 @@ function drawBoat(ctx, boat){
     ctx.restore();
     return;
   }
-  const bob = Math.sin(world.time * 2.3 + boat.phase) * 2.2;
   ctx.save();
   ctx.translate(p.x, p.y + bob);
   ctx.strokeStyle = 'rgba(240,252,255,0.45)'; ctx.lineWidth = 2;
@@ -4922,8 +4918,14 @@ window.addEventListener('pagehide', () => saveGame(true));
 window.addEventListener('orientationchange', () => { saveGame(true); setTimeout(()=>{ syncVH(); resizeCanvas(); }, 180); });
 
 if(SafeStore.get(SAVE_KEY)) document.getElementById('btnContinue').style.display = 'block';
-generateWorld('pax');
-loadAllAssets();
+try {
+  generateWorld('pax');
+  loadAllAssets();
+} catch(err){
+  const el = document.getElementById('loadStatus');
+  if(el) el.innerHTML = `<span class="miss">Startup error: ${err.message}</span>`;
+  console.error(err);
+}
 
 let lastT = performance.now();
 function loop(now){

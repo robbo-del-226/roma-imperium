@@ -1,0 +1,2283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#1c1610" />
+<title>ROMA IMPERIUM — Photorealistic 2.5D</title>
+<style>
+  :root {
+    --vh: 1vh;
+    --gold: #d8b268;
+    --gold-bright: #f5d892;
+    --crimson: #8e1f1c;
+    --crimson-bright: #b82b26;
+    --bg: rgba(24, 19, 14, 0.88);
+    --bg-solid: #1c1610;
+    --panel-border: rgba(216, 178, 104, 0.42);
+    --text: #f5ede0;
+    --muted: #bfb29b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    height: calc(var(--vh) * 100);
+    overflow: hidden; background: #14110e;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+    color: var(--text);
+    overscroll-behavior: none;
+  }
+  #gameCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; touch-action: none; background: #1c282e;
+  }
+
+  /* Title Screen */
+  #titleScreen {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 35%, rgba(56, 38, 22, 0.92), rgba(14, 11, 8, 0.98));
+    padding: 18px;
+  }
+  .title-card {
+    width: min(460px, 100%);
+    background: linear-gradient(180deg, rgba(38, 29, 21, 0.96), rgba(22, 17, 13, 0.98));
+    border: 1.5px solid var(--gold);
+    border-radius: 16px;
+    padding: 22px 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,235,190,0.2);
+    text-align: center;
+  }
+  .crest {
+    font-size: 13px; letter-spacing: 3px; color: var(--gold);
+    text-transform: uppercase; margin-bottom: 4px; font-weight: 700;
+  }
+  .title-card h1 {
+    margin: 0 0 6px; font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(24px, 6vw, 34px); letter-spacing: 2px;
+    color: var(--gold-bright); text-shadow: 0 2px 10px rgba(0,0,0,0.7);
+  }
+  .title-sub {
+    font-size: 13px; color: var(--muted); margin: 0 0 16px; line-height: 1.4;
+  }
+  .asset-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; padding: 5px 12px; border-radius: 999px;
+    background: rgba(0,0,0,0.35); border: 1px solid var(--panel-border);
+    margin-bottom: 14px; color: var(--gold-bright);
+  }
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .btn {
+    border: 1px solid var(--panel-border); border-radius: 10px;
+    background: linear-gradient(180deg, #3a2d20, #251c14);
+    color: var(--text); font-weight: 700; cursor: pointer;
+    padding: 11px 12px; font-size: 13px; transition: transform 0.08s, filter 0.12s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: linear-gradient(180deg, #a62723, #6e1512);
+    border-color: var(--gold); color: #fff6e5;
+  }
+  .btn-gold {
+    background: linear-gradient(180deg, #c79a4a, #8c6626);
+    border-color: #ffe3a3; color: #1b1208;
+  }
+  .btn-full { width: 100%; margin-top: 6px; }
+  .mode-btn small { display: block; font-weight: 400; font-size: 11px; color: #e2d3bc; margin-top: 3px; opacity: 0.9; }
+
+  /* HUD */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 20; display: none; }
+  .pointer { pointer-events: auto; }
+
+  /* Top Bar */
+  #topBar {
+    position: absolute; top: max(6px, env(safe-area-inset-top)); left: 8px; right: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    flex-wrap: wrap;
+  }
+  .res-strip {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    background: var(--bg); border: 1px solid var(--panel-border);
+    border-radius: 12px; padding: 5px 9px; backdrop-filter: blur(8px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+  }
+  .res-item {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 700; white-space: nowrap;
+  }
+  .res-item span.val { color: var(--gold-bright); min-width: 18px; }
+  .top-actions { display: flex; gap: 5px; }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: var(--bg); border: 1px solid var(--panel-border);
+    color: var(--gold-bright); font-size: 15px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; backdrop-filter: blur(8px);
+  }
+  .icon-btn:active { transform: scale(0.93); }
+
+  /* Minimap */
+  #minimapWrap {
+    position: absolute; top: calc(max(6px, env(safe-area-inset-top)) + 48px); right: 8px;
+    background: var(--bg); border: 1.5px solid var(--panel-border);
+    border-radius: 10px; padding: 4px; backdrop-filter: blur(8px);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+  }
+  #minimapWrap.collapsed #minimap { display: none; }
+  #minimapHead {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 10px; font-weight: 700; color: var(--gold); letter-spacing: 0.8px;
+    padding: 1px 4px 3px; cursor: pointer;
+  }
+  #minimap { display: block; width: 112px; height: 112px; border-radius: 6px; cursor: pointer; }
+
+  /* Toast & Objective */
+  #toast {
+    position: absolute; top: calc(max(6px, env(safe-area-inset-top)) + 50px);
+    left: 50%; transform: translateX(-50%);
+    background: rgba(24, 18, 12, 0.94); border: 1px solid var(--gold);
+    color: var(--gold-bright); padding: 7px 14px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; opacity: 0; transition: opacity 0.25s;
+    pointer-events: none; max-width: 86vw; text-align: center;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.55); z-index: 40;
+  }
+  #toast.show { opacity: 1; }
+
+  /* Confirm Placement Bar */
+  #placeBar {
+    position: absolute; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 68px);
+    left: 50%; transform: translateX(-50%);
+    display: none; align-items: center; gap: 8px;
+    background: rgba(22, 16, 11, 0.95); border: 1.5px solid var(--gold);
+    border-radius: 14px; padding: 8px 12px; box-shadow: 0 10px 28px rgba(0,0,0,0.65);
+    max-width: 94vw;
+  }
+  #placeBar.show { display: flex; }
+  #placeMsg { font-size: 12px; color: var(--text); font-weight: 600; white-space: nowrap; }
+
+  /* Bottom Dock */
+  #bottomDock {
+    position: absolute; bottom: max(8px, env(safe-area-inset-bottom));
+    left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 6px;
+    background: var(--bg); border: 1px solid var(--panel-border);
+    border-radius: 16px; padding: 6px 8px; backdrop-filter: blur(10px);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.6); max-width: 96vw; overflow-x: auto;
+  }
+  .dock-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-width: 58px; padding: 6px 8px; border-radius: 11px;
+    background: rgba(255,255,255,0.04); border: 1px solid transparent;
+    color: var(--text); font-size: 10px; font-weight: 700; gap: 2px; cursor: pointer;
+    flex-shrink: 0;
+  }
+  .dock-btn .ico { font-size: 17px; line-height: 1; }
+  .dock-btn.active {
+    background: rgba(166, 39, 35, 0.55); border-color: var(--gold); color: var(--gold-bright);
+  }
+
+  /* Drawers (Build / Army) */
+  .drawer {
+    position: absolute; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 68px);
+    left: 50%; transform: translateX(-50%);
+    width: min(560px, 95vw); max-height: 46vh; overflow-y: auto;
+    background: rgba(24, 18, 13, 0.95); border: 1.5px solid var(--panel-border);
+    border-radius: 16px; padding: 12px; backdrop-filter: blur(10px);
+    box-shadow: 0 14px 40px rgba(0,0,0,0.75); display: none;
+  }
+  .drawer.show { display: block; }
+  .drawer-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid rgba(216,178,104,0.22);
+  }
+  .drawer-head h3 { margin: 0; font-size: 14px; color: var(--gold-bright); letter-spacing: 0.6px; }
+  .close-x {
+    background: transparent; border: none; color: var(--muted);
+    font-size: 18px; cursor: pointer; padding: 2px 6px;
+  }
+  .build-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px;
+  }
+  .build-card {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(216,178,104,0.24);
+    border-radius: 12px; padding: 8px; text-align: left; cursor: pointer;
+    display: flex; flex-direction: column; gap: 4px; color: var(--text);
+  }
+  .build-card:active { transform: scale(0.97); }
+  .build-card .thumb {
+    width: 100%; height: 64px; border-radius: 8px;
+    background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .build-card .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .build-card .bname { font-size: 12px; font-weight: 700; color: var(--gold-bright); }
+  .build-card .bdesc { font-size: 10px; color: var(--muted); line-height: 1.25; }
+  .build-card .bcost { font-size: 10px; color: #f0d7a3; font-weight: 600; margin-top: auto; }
+
+  /* Selection / Portrait Card */
+  #inspectCard {
+    position: absolute; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 68px);
+    left: 10px; width: min(330px, 92vw);
+    background: rgba(23, 17, 12, 0.95); border: 1.5px solid var(--gold);
+    border-radius: 16px; padding: 10px; display: none; gap: 10px;
+    box-shadow: 0 12px 34px rgba(0,0,0,0.75); backdrop-filter: blur(10px);
+  }
+  #inspectCard.show { display: flex; }
+  #inspectPortrait {
+    width: 78px; height: 78px; border-radius: 12px; flex-shrink: 0;
+    border: 1.5px solid var(--gold); background: #140f0a;
+    object-fit: cover; display: block;
+  }
+  .inspect-body { flex: 1; min-width: 0; }
+  .inspect-title { font-size: 14px; font-weight: 700; color: var(--gold-bright); margin: 0 0 2px; }
+  .inspect-sub { font-size: 11px; color: var(--muted); margin: 0 0 6px; }
+  .inspect-stats { font-size: 11px; color: var(--text); margin-bottom: 8px; line-height: 1.35; }
+  .inspect-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mini-btn {
+    padding: 5px 9px; font-size: 11px; font-weight: 700; border-radius: 8px;
+    background: rgba(216,178,104,0.16); border: 1px solid var(--panel-border);
+    color: var(--gold-bright); cursor: pointer;
+  }
+  .mini-btn.red { background: rgba(166,39,35,0.55); border-color: #df6964; color: #fff; }
+
+  /* Modal (Codex & Settings) */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.72);
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    width: min(490px, 100%); max-height: 84vh; overflow-y: auto;
+    background: #1d1711; border: 1.5px solid var(--gold); border-radius: 16px;
+    padding: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.85);
+  }
+  .modal h2 { margin: 0 0 10px; font-size: 17px; color: var(--gold-bright); font-family: Georgia, serif; }
+  .modal p, .modal li { font-size: 12.5px; color: #e2d8c7; line-height: 1.48; }
+  .asset-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 8px; border-radius: 8px; background: rgba(255,255,255,0.04);
+    margin-bottom: 4px; font-size: 12px;
+  }
+  .badge-ok { color: #7ae582; font-weight: 700; }
+  .badge-miss { color: #ff8a80; font-weight: 700; }
+
+  @media (max-height: 460px) {
+    #minimap { width: 84px; height: 84px; }
+    .drawer { max-height: 58vh; }
+    .dock-btn { min-width: 50px; padding: 4px 6px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<!-- TITLE SCREEN -->
+<div id="titleScreen">
+  <div class="title-card">
+    <div class="crest">SPQR • MILESTONE I</div>
+    <h1>ROMA IMPERIUM</h1>
+    <p class="title-sub">Photorealistic 2.5D Isometric Roman World-Builder &amp; Legion Strategy Engine</p>
+    <div id="titleAssetStatus" class="asset-pill">⏳ Loading photorealistic artwork…</div>
+    <div class="mode-grid">
+      <button class="btn btn-primary mode-btn" id="btnStartPax">
+        🏛 Pax Romana
+        <small>Peaceful world-building, mining &amp; growth</small>
+      </button>
+      <button class="btn mode-btn" id="btnStartFrontier">
+        ⚔ Frontier Imperium
+        <small>Train legions &amp; claim border outposts</small>
+      </button>
+    </div>
+    <button class="btn btn-gold btn-full" id="btnContinue" style="display:none;">▶ Continue Saved Empire</button>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="topBar">
+    <div class="res-strip pointer" id="resStrip">
+      <div class="res-item" title="Timber">🪵<span class="val" id="rWood">140</span></div>
+      <div class="res-item" title="Stone">🪨<span class="val" id="rStone">100</span></div>
+      <div class="res-item" title="Iron">⛓<span class="val" id="rIron">20</span></div>
+      <div class="res-item" title="Coal">⚫<span class="val" id="rCoal">15</span></div>
+      <div class="res-item" title="Gold">🪙<span class="val" id="rGold">90</span></div>
+      <div class="res-item" title="Population">👥<span class="val" id="rPop">6/12</span></div>
+    </div>
+    <div class="top-actions pointer">
+      <button class="icon-btn" id="btnTod" title="Time of Day">☀</button>
+      <button class="icon-btn" id="btnSave" title="Save Empire">💾</button>
+      <button class="icon-btn" id="btnGuide" title="Guide & Tips">i</button>
+      <button class="icon-btn" id="btnSettings" title="Assets & Settings">⚙</button>
+    </div>
+  </div>
+
+  <div id="minimapWrap" class="pointer">
+    <div id="minimapHead"><span>MAP</span><span id="minimapToggle">▾</span></div>
+    <canvas id="minimap" width="128" height="128"></canvas>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- Placement Confirm -->
+  <div id="placeBar" class="pointer">
+    <span id="placeMsg">Tap ground to place</span>
+    <button class="btn btn-gold" id="btnConfirmPlace" style="padding:7px 12px;font-size:12px;">✓ Build</button>
+    <button class="btn" id="btnCancelPlace" style="padding:7px 10px;font-size:12px;">✕</button>
+  </div>
+
+  <!-- Inspect Card -->
+  <div id="inspectCard" class="pointer">
+    <img id="inspectPortrait" alt="Portrait" />
+    <div class="inspect-body">
+      <div style="display:flex;justify-content:space-between;align-items:start;">
+        <div>
+          <h4 class="inspect-title" id="inspectTitle">Marcus</h4>
+          <div class="inspect-sub" id="inspectSub">Roman Citizen</div>
+        </div>
+        <button class="close-x" id="btnCloseInspect">✕</button>
+      </div>
+      <div class="inspect-stats" id="inspectStats"></div>
+      <div class="inspect-actions" id="inspectActions"></div>
+    </div>
+  </div>
+
+  <!-- Build Drawer -->
+  <div id="buildDrawer" class="drawer pointer">
+    <div class="drawer-head">
+      <h3>🏛 IMPERIAL ARCHITECTURE</h3>
+      <button class="close-x" data-close="buildDrawer">✕</button>
+    </div>
+    <div class="build-grid" id="buildGrid"></div>
+  </div>
+
+  <!-- Army Drawer -->
+  <div id="armyDrawer" class="drawer pointer">
+    <div class="drawer-head">
+      <h3>🦅 ROMAN LEGIONS</h3>
+      <button class="close-x" data-close="armyDrawer">✕</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+      <button class="btn btn-primary" id="btnTrainLegion">⚔ Recruit Legionary (25🪵 15⛓ 20🪙)</button>
+      <button class="btn" id="btnSelectArmy">🦅 Select All Legions</button>
+      <button class="btn" id="btnFormation">🛡 Formation: <span id="formLabel">Line</span></button>
+    </div>
+    <p style="font-size:11.5px;color:var(--muted);margin:0;">
+      Select your Legions, then tap anywhere on the map to march. Build a <b>Castra</b> first to recruit soldiers.
+    </p>
+  </div>
+
+  <!-- Bottom Dock -->
+  <div id="bottomDock" class="pointer">
+    <button class="dock-btn" id="dockBuild"><span class="ico">🏛</span>Build</button>
+    <button class="dock-btn" id="dockRoad"><span class="ico">🛣</span>Road</button>
+    <button class="dock-btn" id="dockProspect"><span class="ico">⛏</span>Prospect</button>
+    <button class="dock-btn" id="dockArmy"><span class="ico">🦅</span>Army</button>
+    <button class="dock-btn" id="dockCenter"><span class="ico">🎯</span>Forum</button>
+  </div>
+</div>
+
+<!-- GUIDE MODAL -->
+<div id="guideModal" class="modal-bg">
+  <div class="modal">
+    <div class="drawer-head">
+      <h2>📜 ROMA IMPERIUM — GUIDE</h2>
+      <button class="close-x" data-modal="guideModal">✕</button>
+    </div>
+    <p><b>Controls:</b> Drag with 1 finger to pan smoothly. Pinch with 2 fingers to zoom all the way from strategic mountain view down to street close-up. Tap any citizen, soldier, building, or mineral flag to inspect it.</p>
+    <p><b>How Citizens Work Automatically:</b> Citizens walk out from your Forum automatically to construct new buildings, harvest nearby pine/olive woods when you build a <b>Lignarius</b>, and haul ore from mountain <b>Fodina</b> mines. Lay cobbled <b>Via Romana</b> roads to boost walking speed by 45%.</p>
+    <p><b>Finding Gold, Iron &amp; Coal:</b> Three starter veins are already flagged north of your Forum. Tap <b>⛏ Prospect</b> and tap any rocky northern mountain to send a <b>Geologist</b> to discover more veins—then tap any flag for a 1-tap <b>Build Mine</b> shortcut.</p>
+    <p><b>Auto-Save:</b> Your empire saves automatically every 8 seconds and whenever you rotate your phone.</p>
+  </div>
+</div>
+
+<!-- SETTINGS / ASSETS MODAL -->
+<div id="settingsModal" class="modal-bg">
+  <div class="modal">
+    <div class="drawer-head">
+      <h2>⚙ ASSETS &amp; EMPIRE SETTINGS</h2>
+      <button class="close-x" data-modal="settingsModal">✕</button>
+    </div>
+    <p style="margin-top:0;">Artwork loader checks both your root folder and <code>assets/</code> automatically (<code>.png</code> or <code>.jpg</code>):</p>
+    <div id="assetList"></div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+      <button class="btn btn-gold" id="btnManualSave">💾 Save Now</button>
+      <button class="btn" id="btnNewMap">🗺 Reset Empire</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // --- Viewport Height Fix for Mobile Chrome / Safari ---
+  function syncVh() {
+    const h = (window.visualViewport ? window.visualViewport.height : window.innerHeight);
+    document.documentElement.style.setProperty('--vh', (h * 0.01) + 'px');
+  }
+  syncVh();
+  window.addEventListener('resize', syncVh);
+  window.addEventListener('orientationchange', () => { setTimeout(syncVh, 120); saveGame(false); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', syncVh);
+
+  // --- Safe Storage ---
+  const SAVE_KEY = 'roma_imperium_m1_v1';
+  const SafeStore = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } },
+    del(k) { try { localStorage.removeItem(k); } catch {} }
+  };
+
+  // --- Photorealistic Asset Manager with Smart Edge Transparency Cleaner ---
+  const ASSET_MANIFEST = [
+    { key: 'forum', label: 'Roman Forum', sprite: true },
+    { key: 'domus', label: 'Roman Domus', sprite: true },
+    { key: 'woodcutter', label: 'Lignarius Woodcutter', sprite: true },
+    { key: 'mine', label: 'Fodina Mountain Mine', sprite: true },
+    { key: 'castra', label: 'Castra Barracks', sprite: true },
+    { key: 'trees', label: 'Mediterranean Pine & Cypress', sprite: true },
+    { key: 'citizen', label: 'Citizen Portrait', sprite: false },
+    { key: 'legionary', label: 'Legionary Portrait', sprite: false },
+    { key: 'terrain_grass', label: 'Tuscan Meadow Ground', sprite: false },
+    { key: 'terrain_rock', label: 'Apennine Rock Ground', sprite: false }
+  ];
+
+  const Assets = {
+    loaded: {},
+    status: {},
+    patterns: {},
+    readyCount: 0
+  };
+
+  // Strips solid white outer backgrounds via border flood-fill ONLY if corners are opaque white,
+  // preserving bright marble & highlights inside the building, then tightly crops alpha bounds.
+  function processSprite(img) {
+    const maxDim = 640;
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const id = ctx.getImageData(0, 0, w, h);
+    const d = id.data;
+    const isCornerWhite = (x, y) => {
+      const i = (y * w + x) * 4;
+      return d[i + 3] > 220 && d[i] > 232 && d[i + 1] > 232 && d[i + 2] > 232;
+    };
+
+    if (isCornerWhite(1, 1) || isCornerWhite(w - 2, 1) || isCornerWhite(1, h - 2) || isCornerWhite(w - 2, h - 2)) {
+      const visited = new Uint8Array(w * h);
+      const q = new Int32Array(w * h);
+      let head = 0, tail = 0;
+      const push = (x, y) => {
+        const p = y * w + x;
+        if (visited[p]) return;
+        const i = p * 4;
+        const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+        const maxc = Math.max(r, g, b), minc = Math.min(r, g, b);
+        if (a < 20 || (r > 224 && g > 224 && b > 224 && (maxc - minc) < 28)) {
+          visited[p] = 1;
+          q[tail++] = p;
+        }
+      };
+      for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+      for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+
+      while (head < tail) {
+        const p = q[head++];
+        const x = p % w, y = (p - x) / w;
+        d[p * 4 + 3] = 0;
+        if (x > 0) push(x - 1, y);
+        if (x < w - 1) push(x + 1, y);
+        if (y > 0) push(x, y - 1);
+        if (y < h - 1) push(x, y + 1);
+      }
+
+      // Soft 1px fringe feathering against remaining near-white halo pixels
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const p = y * w + x;
+          if (visited[p]) continue;
+          const i = p * 4;
+          if (visited[p - 1] || visited[p + 1] || visited[p - w] || visited[p + w]) {
+            const lum = (d[i] + d[i + 1] + d[i + 2]) / 3;
+            if (lum > 205) d[i + 3] = Math.round(d[i + 3] * Math.max(0, (245 - lum) / 45));
+          }
+        }
+      }
+      ctx.putImageData(id, 0, 0);
+    }
+
+    // Tight crop transparent border for accurate isometric foot placement
+    let minX = w, minY = h, maxX = 0, maxY = 0;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (d[(y * w + x) * 4 + 3] > 20) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX <= minX || maxY <= minY) return c;
+    const cw = maxX - minX + 1, ch = maxY - minY + 1;
+    const out = document.createElement('canvas');
+    out.width = cw; out.height = ch;
+    out.getContext('2d').drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
+    return out;
+  }
+
+  function tryLoadCandidates(key, candidates, isSprite) {
+    return new Promise((resolve) => {
+      let idx = 0;
+      const next = () => {
+        if (idx >= candidates.length) {
+          Assets.status[key] = { ok: false, path: null };
+          resolve(false);
+          return;
+        }
+        const path = candidates[idx++];
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          Assets.loaded[key] = isSprite ? processSprite(img) : img;
+          Assets.status[key] = { ok: true, path };
+          Assets.readyCount++;
+          resolve(true);
+        };
+        img.onerror = next;
+        img.src = path + '?v=1';
+      };
+      next();
+    });
+  }
+
+  async function loadAllAssets() {
+    const tasks = ASSET_MANIFEST.map(item => {
+      const k = item.key;
+      const candidates = [
+        `${k}.png`, `${k}.jpg`, `${k}.jpeg`, `${k}.webp`,
+        `assets/${k}.png`, `assets/${k}.jpg`, `assets/${k}.jpeg`, `assets/${k}.webp`
+      ];
+      return tryLoadCandidates(k, candidates, item.sprite);
+    });
+    await Promise.all(tasks);
+    updateAssetUI();
+    if (World.ready) {
+      buildTerrainPatterns();
+      invalidateChunks();
+    }
+    populateBuildDrawer();
+  }
+
+  function updateAssetUI() {
+    const total = ASSET_MANIFEST.length;
+    const pill = document.getElementById('titleAssetStatus');
+    if (Assets.readyCount === total) {
+      pill.textContent = `✨ All ${total}/${total} photorealistic assets ready`;
+      pill.style.color = '#8ff298';
+    } else if (Assets.readyCount > 0) {
+      pill.textContent = `🖼 ${Assets.readyCount}/${total} artwork files loaded (fallbacks active for rest)`;
+    } else {
+      pill.textContent = `⚙ Ready — upload PNG/JPG assets to repo for photorealistic mode`;
+    }
+    const list = document.getElementById('assetList');
+    if (list) {
+      list.innerHTML = ASSET_MANIFEST.map(item => {
+        const st = Assets.status[item.key];
+        return `<div class="asset-row"><span><b>${item.key}</b> <small style="color:var(--muted)">(${item.label})</small></span>` +
+          (st && st.ok ? `<span class="badge-ok">✓ ${st.path}</span>` : `<span class="badge-miss">Missing (${item.key}.png/.jpg)</span>`) +
+          `</div>`;
+      }).join('');
+    }
+  }
+
+  // --- Building Definitions ---
+  const BUILDINGS = {
+    forum: {
+      id: 'forum', name: 'Roman Forum', sub: 'Civic Heart & Treasury', size: 3,
+      cost: { wood: 120, stone: 100, gold: 80 }, popCap: 12, border: 12,
+      desc: 'Central plaza, resource storehouse & citizen hub.', buildable: false,
+      anchorY: 0.78, scale: 1.06
+    },
+    domus: {
+      id: 'domus', name: 'Domus Villa', sub: 'Roman Residence', size: 2,
+      cost: { wood: 35, stone: 25, gold: 10 }, popCap: 6, border: 6,
+      desc: '+6 Population & steady Gold tax revenue.', buildable: true,
+      anchorY: 0.78, scale: 1.04
+    },
+    woodcutter: {
+      id: 'woodcutter', name: 'Lignarius', sub: 'Woodcutter & Sawmill', size: 2,
+      cost: { wood: 25, stone: 10, gold: 0 }, popCap: 0, border: 5,
+      desc: 'Harvests nearby Mediterranean pines into Timber.', buildable: true,
+      anchorY: 0.77, scale: 1.06
+    },
+    mine: {
+      id: 'mine', name: 'Fodina Mine', sub: 'Mountain Extraction', size: 2,
+      cost: { wood: 45, stone: 20, gold: 15 }, popCap: 0, border: 6,
+      desc: 'Place on a flagged Gold, Iron or Coal mountain vein.', buildable: true,
+      requiresVein: true, anchorY: 0.78, scale: 1.08
+    },
+    castra: {
+      id: 'castra', name: 'Castra Barracks', sub: 'Legion Fortress', size: 3,
+      cost: { wood: 70, stone: 65, gold: 30 }, popCap: 4, border: 11,
+      desc: 'Recruits Roman Legionaries & expands territory.', buildable: true,
+      anchorY: 0.78, scale: 1.07
+    }
+  };
+
+  // --- Isometric Math (2:1 Classic Crisp Projection) ---
+  const MAP_SIZE = 88;
+  const TILE_W = 64;
+  const TILE_H = 32;
+  const ELEV_PX = 24;
+
+  function isoToScreen(gx, gy, elev = 0) {
+    return {
+      x: (gx - gy) * (TILE_W * 0.5),
+      y: (gx + gy) * (TILE_H * 0.5) - elev * ELEV_PX
+    };
+  }
+  function screenToIso(wx, wy) {
+    const a = wx / (TILE_W * 0.5);
+    const b = wy / (TILE_H * 0.5);
+    return { gx: (a + b) * 0.5, gy: (b - a) * 0.5 };
+  }
+
+  // --- Seeded PRNG & Smooth Value Noise ---
+  let seed = 133742;
+  function rand() {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  function hash2(x, y) {
+    let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + 1442695041;
+    n = (n ^ (n >>> 13)) * 1274126177;
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  }
+  function vnoise(x, y) {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    const xf = x - xi, yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = hash2(xi, yi), b = hash2(xi + 1, yi), c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1);
+    return (a + (b - a) * u) + ((c + (d - c) * u) - (a + (b - a) * u)) * v;
+  }
+  function fbm(x, y) {
+    return vnoise(x, y) * 0.55 + vnoise(x * 2.03, y * 2.03) * 0.28 + vnoise(x * 4.1, y * 4.1) * 0.17;
+  }
+
+  // --- World State ---
+  const World = {
+    ready: false,
+    mode: 'pax',
+    time: 0,
+    tod: 0, // 0 Sunlit, 1 Golden Hour, 2 Dusk
+    res: { wood: 150, stone: 110, iron: 25, coal: 20, gold: 100 },
+    popCap: 12,
+    elev: new Float32Array(MAP_SIZE * MAP_SIZE),
+    biome: new Uint8Array(MAP_SIZE * MAP_SIZE), // 0 water, 1 sand, 2 grass, 3 highland, 4 rock/mtn
+    roads: new Uint8Array(MAP_SIZE * MAP_SIZE),
+    owned: new Uint8Array(MAP_SIZE * MAP_SIZE),
+    trees: [],      // { id, gx, gy, scale, flip, wood }
+    veins: [],      // { id, gx, gy, type:'gold'|'iron'|'coal', discovered, claimed }
+    buildings: [],  // { id, type, gx, gy, size, level, hp, maxHp, progress, veinType, prodTimer }
+    units: [],      // { id, kind:'citizen'|'geologist'|'legionary'|'barbarian', name, gx, gy, tx, ty, state, carrying, hp, maxHp, xp, targetId }
+    particles: [],
+    birds: [],
+    formation: 'Line',
+    selectedUnitId: null,
+    selectedArmy: false,
+    selectedBuildingId: null,
+    selectedVeinId: null,
+    nextId: 1
+  };
+
+  const ROMAN_NAMES = [
+    'Marcus Aurelius', 'Gaius Valerius', 'Lucius Cassius', 'Quintus Fabius',
+    'Titus Cornelius', 'Publius Scipio', 'Decimus Brutus', 'Aulus Vitellius',
+    'Sextus Pompeius', 'Gnaeus Domitius', 'Cnaeus Flavius', 'Servius Galba'
+  ];
+
+  function idx(x, y) { return y * MAP_SIZE + x; }
+  function inBounds(x, y) { return x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SIZE; }
+  function getElev(gx, gy) {
+    const x = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(gx)));
+    const y = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(gy)));
+    return World.elev[idx(x, y)];
+  }
+  function getBiome(gx, gy) {
+    const x = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(gx)));
+    const y = Math.max(0, Math.min(MAP_SIZE - 1, Math.round(gy)));
+    return World.biome[idx(x, y)];
+  }
+
+  // --- Generate Rich Mediterranean Italian World ---
+  function generateWorld(mode) {
+    seed = 202612;
+    World.mode = mode;
+    World.res = { wood: 150, stone: 110, iron: 25, coal: 20, gold: 100 };
+    World.trees = [];
+    World.veins = [];
+    World.buildings = [];
+    World.units = [];
+    World.particles = [];
+    World.birds = [];
+    World.roads.fill(0);
+    World.owned.fill(0);
+    World.nextId = 1;
+
+    const cx = 44, cy = 44;
+
+    for (let y = 0; y < MAP_SIZE; y++) {
+      for (let x = 0; x < MAP_SIZE; x++) {
+        const n = fbm(x * 0.085, y * 0.085);
+        // Northern & Western Apennine mountain arc (low x+y = top of isometric screen)
+        const northFactor = Math.max(0, (56 - (x + y)) / 42);
+        const westRidge = Math.max(0, (24 - x) / 22) * 0.55;
+        // Southern Mediterranean cove (high x+y = bottom of isometric screen)
+        const southSea = Math.max(0, ((x + y) - 134) / 24);
+        // Winding alpine river curving from north waterfall down to southern sea
+        const riverCenter = 48 + Math.sin(y * 0.12) * 7 + (y - 44) * 0.25;
+        const distRiver = Math.abs(x - riverCenter);
+        const isRiver = distRiver < 2.25 && (x + y) > 34;
+
+        let e = 0.25 + n * 0.9 + Math.pow(northFactor, 1.55) * 3.1 + westRidge * 1.4 - southSea * 2.6;
+        // Flatten central Forum valley
+        const distCenter = Math.hypot(x - cx, y - cy);
+        if (distCenter < 13) {
+          const blend = Math.max(0, 1 - distCenter / 13);
+          e = e * (1 - blend * 0.78) + 0.55 * (blend * 0.78);
+        }
+        if (isRiver) e = -0.35;
+
+        let b = 2; // grass
+        if (e < 0.05) { b = 0; e = 0; }
+        else if (e < 0.24 || (isRiver === false && distRiver < 3.6 && (x + y) > 40 && e < 0.7)) { b = 1; }
+        else if (e > 1.72) { b = 4; }
+        else if (e > 1.28) { b = 3; }
+
+        World.elev[idx(x, y)] = e;
+        World.biome[idx(x, y)] = b;
+      }
+    }
+
+    // Starter Roman Forum in central fertile valley
+    addBuilding('forum', cx - 1, cy - 1, true);
+
+    // Starter cobbled roads leading outward from Forum
+    for (let i = 0; i < 6; i++) {
+      World.roads[idx(cx + 2 + i, cy)] = 1;
+      World.roads[idx(cx, cy + 2 + i)] = 1;
+      World.roads[idx(cx - 2 - i, cy)] = 1;
+      World.roads[idx(cx, cy - 2 - i)] = 1;
+    }
+
+    // Seed 3 guaranteed pre-revealed mineral veins near northern foothills + 24 hidden veins
+    const starterVeins = [
+      { gx: cx - 10, gy: cy - 12, type: 'gold', discovered: true },
+      { gx: cx - 4, gy: cy - 15, type: 'iron', discovered: true },
+      { gx: cx + 3, gy: cy - 14, type: 'coal', discovered: true }
+    ];
+    for (const sv of starterVeins) {
+      // Ensure rocky footing under starter veins
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (inBounds(sv.gx + dx, sv.gy + dy)) {
+          World.biome[idx(sv.gx + dx, sv.gy + dy)] = 4;
+          World.elev[idx(sv.gx + dx, sv.gy + dy)] = Math.max(1.85, World.elev[idx(sv.gx + dx, sv.gy + dy)]);
+        }
+      }
+      World.veins.push({ id: World.nextId++, gx: sv.gx, gy: sv.gy, type: sv.type, discovered: true, claimed: false });
+    }
+
+    const veinTypes = ['gold', 'iron', 'coal'];
+    let tries = 0;
+    while (World.veins.length < 28 && tries++ < 800) {
+      const gx = 5 + Math.floor(rand() * (MAP_SIZE - 10));
+      const gy = 5 + Math.floor(rand() * (MAP_SIZE - 10));
+      if (World.biome[idx(gx, gy)] >= 3 && Math.hypot(gx - cx, gy - cy) > 12) {
+        if (!World.veins.some(v => Math.hypot(v.gx - gx, v.gy - gy) < 5.5)) {
+          World.veins.push({
+            id: World.nextId++, gx, gy,
+            type: veinTypes[World.veins.length % 3],
+            discovered: false, claimed: false
+          });
+        }
+      }
+    }
+
+    // Lush Mediterranean Pine & Cypress Groves
+    for (let i = 0; i < 230; i++) {
+      const gx = 4 + rand() * (MAP_SIZE - 8);
+      const gy = 4 + rand() * (MAP_SIZE - 8);
+      const b = getBiome(gx, gy);
+      if (b !== 2 && b !== 3) continue;
+      if (Math.hypot(gx - cx, gy - cy) < 6.5) continue;
+      if (World.veins.some(v => Math.hypot(v.gx - gx, v.gy - gy) < 3.5)) continue;
+      if (World.trees.some(t => Math.hypot(t.gx - gx, t.gy - gy) < 2.2)) continue;
+      World.trees.push({
+        id: World.nextId++, gx, gy,
+        scale: 0.78 + rand() * 0.45,
+        flip: rand() > 0.5 ? -1 : 1,
+        wood: 60
+      });
+    }
+
+    // Starting Roman Citizens & 2 Starter Guard Legionaries
+    for (let i = 0; i < 6; i++) {
+      spawnUnit('citizen', cx + 3 + (rand() - 0.5) * 4, cy + 3 + (rand() - 0.5) * 4);
+    }
+    spawnUnit('legionary', cx + 4, cy - 2);
+    spawnUnit('legionary', cx + 5, cy - 1);
+
+    // Frontier mode: distant passive Barbarian border camps across the river
+    if (mode === 'frontier') {
+      const camps = [[66, 28], [68, 52], [26, 66]];
+      for (const [bx, by] of camps) {
+        if (getBiome(bx, by) > 0) {
+          for (let j = 0; j < 3; j++) {
+            spawnUnit('barbarian', bx + (rand() - 0.5) * 3, by + (rand() - 0.5) * 3);
+          }
+        }
+      }
+    }
+
+    // Soaring Birds
+    for (let i = 0; i < 10; i++) {
+      World.birds.push({
+        gx: rand() * MAP_SIZE, gy: rand() * MAP_SIZE,
+        vx: 0.5 + rand() * 0.6, vy: -0.25 + rand() * 0.5,
+        phase: rand() * Math.PI * 2
+      });
+    }
+
+    recomputeTerritory();
+    World.ready = true;
+    buildTerrainPatterns();
+    invalidateChunks();
+    centerOnForum(true);
+    updateHUD();
+  }
+
+  function addBuilding(type, gx, gy, instant = false, veinObj = null) {
+    const def = BUILDINGS[type];
+    const b = {
+      id: World.nextId++,
+      type, gx, gy, size: def.size,
+      level: 1, hp: 200, maxHp: 200,
+      progress: instant ? 1 : 0.08,
+      veinType: veinObj ? veinObj.type : null,
+      prodTimer: 0
+    };
+    if (veinObj) veinObj.claimed = true;
+    World.buildings.push(b);
+    // Clear overlapping trees neatly
+    const bCx = gx + def.size * 0.5, bCy = gy + def.size * 0.5;
+    World.trees = World.trees.filter(t => Math.hypot(t.gx - bCx, t.gy - bCy) > def.size * 0.95);
+    recomputeTerritory();
+    return b;
+  }
+
+  function spawnUnit(kind, gx, gy) {
+    const u = {
+      id: World.nextId++,
+      kind,
+      name: kind === 'barbarian' ? 'Frontier Raider' : ROMAN_NAMES[World.nextId % ROMAN_NAMES.length],
+      gx, gy, tx: gx, ty: gy,
+      state: 'idle',
+      carrying: null,
+      hp: kind === 'legionary' ? 120 : (kind === 'barbarian' ? 85 : 65),
+      maxHp: kind === 'legionary' ? 120 : (kind === 'barbarian' ? 85 : 65),
+      xp: 0,
+      workTimer: 0,
+      facing: 1,
+      walkPhase: rand() * 6
+    };
+    World.units.push(u);
+    return u;
+  }
+
+  function recomputeTerritory() {
+    World.owned.fill(0);
+    let pop = 0;
+    for (const b of World.buildings) {
+      const def = BUILDINGS[b.type];
+      if (b.progress >= 1) pop += def.popCap * b.level;
+      const r = def.border + (b.level - 1) * 2;
+      const cx = b.gx + b.size * 0.5, cy = b.gy + b.size * 0.5;
+      for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(MAP_SIZE - 1, Math.ceil(cy + r)); y++) {
+        for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(MAP_SIZE - 1, Math.ceil(cx + r)); x++) {
+          if (Math.hypot(x - cx, y - cy) <= r) World.owned[idx(x, y)] = 1;
+        }
+      }
+    }
+    World.popCap = Math.max(12, pop);
+  }
+
+  // --- Chunked Terrain Cache (Photorealistic Textured Ground at 60fps) ---
+  const CHUNK_TILES = 11;
+  const CHUNKS_PER_SIDE = Math.ceil(MAP_SIZE / CHUNK_TILES);
+  const chunkCache = new Map();
+  let grassPattern = null, rockPattern = null;
+
+  function buildTerrainPatterns() {
+    const tmp = document.createElement('canvas').getContext('2d');
+    if (Assets.loaded.terrain_grass) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      c.getContext('2d').drawImage(Assets.loaded.terrain_grass, 0, 0, 256, 256);
+      grassPattern = tmp.createPattern(c, 'repeat');
+    }
+    if (Assets.loaded.terrain_rock) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      c.getContext('2d').drawImage(Assets.loaded.terrain_rock, 0, 0, 256, 256);
+      rockPattern = tmp.createPattern(c, 'repeat');
+    }
+  }
+
+  function invalidateChunks() { chunkCache.clear(); }
+
+  function renderChunk(cx, cy) {
+    const x0 = cx * CHUNK_TILES, y0 = cy * CHUNK_TILES;
+    const x1 = Math.min(MAP_SIZE, x0 + CHUNK_TILES), y1 = Math.min(MAP_SIZE, y0 + CHUNK_TILES);
+
+    // Compute world bounding box of chunk tiles
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        const e = World.elev[idx(x, y)];
+        const p = isoToScreen(x, y, e);
+        if (p.x - TILE_W < minX) minX = p.x - TILE_W;
+        if (p.x + TILE_W > maxX) maxX = p.x + TILE_W;
+        if (p.y - TILE_H - 60 < minY) minY = p.y - TILE_H - 60;
+        if (p.y + TILE_H + 80 > maxY) maxY = p.y + TILE_H + 80;
+      }
+    }
+    const w = Math.ceil(maxX - minX), h = Math.ceil(maxY - minY);
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.translate(-minX, -minY);
+
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        const i = idx(x, y);
+        const e = World.elev[i];
+        const b = World.biome[i];
+        const p = isoToScreen(x, y, e);
+
+        // Neighbor elevations for realistic 3D stepped rock/earth cliff faces
+        const eRight = x + 1 < MAP_SIZE ? World.elev[idx(x + 1, y)] : 0;
+        const eDown = y + 1 < MAP_SIZE ? World.elev[idx(x, y + 1)] : 0;
+        const eLeft = x > 0 ? World.elev[idx(x - 1, y)] : e;
+        const eUp = y > 0 ? World.elev[idx(x, y - 1)] : e;
+
+        const hw = TILE_W * 0.5, hh = TILE_H * 0.5;
+        const slope = (e - eLeft) + (e - eUp);
+
+        // Right-bottom cliff side
+        if (e > eRight + 0.08) {
+          const drop = (e - eRight) * ELEV_PX + 10;
+          ctx.beginPath();
+          ctx.moveTo(p.x + hw, p.y);
+          ctx.lineTo(p.x, p.y + hh);
+          ctx.lineTo(p.x, p.y + hh + drop);
+          ctx.lineTo(p.x + hw, p.y + drop);
+          ctx.closePath();
+          ctx.fillStyle = b >= 3 ? '#5e5345' : '#6f5c44';
+          ctx.fill();
+          if (rockPattern && b >= 3) {
+            ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = rockPattern; ctx.fill(); ctx.restore();
+          }
+        }
+        // Left-bottom cliff side
+        if (e > eDown + 0.08) {
+          const drop = (e - eDown) * ELEV_PX + 10;
+          ctx.beginPath();
+          ctx.moveTo(p.x - hw, p.y);
+          ctx.lineTo(p.x, p.y + hh);
+          ctx.lineTo(p.x, p.y + hh + drop);
+          ctx.lineTo(p.x - hw, p.y + drop);
+          ctx.closePath();
+          ctx.fillStyle = b >= 3 ? '#7c6f5c' : '#857054';
+          ctx.fill();
+          if (rockPattern && b >= 3) {
+            ctx.save(); ctx.globalAlpha = 0.4; ctx.fillStyle = rockPattern; ctx.fill(); ctx.restore();
+          }
+        }
+
+        // Top Diamond
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y - hh);
+        ctx.lineTo(p.x + hw + 0.6, p.y);
+        ctx.lineTo(p.x, p.y + hh + 0.6);
+        ctx.lineTo(p.x - hw - 0.6, p.y);
+        ctx.closePath();
+
+        if (b === 0) {
+          ctx.fillStyle = '#1e5b73';
+          ctx.fill();
+        } else if (b === 1) {
+          ctx.fillStyle = '#c8b182';
+          ctx.fill();
+          if (grassPattern) {
+            ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = grassPattern; ctx.fill(); ctx.restore();
+          }
+        } else if (b === 2) {
+          ctx.fillStyle = grassPattern || '#6c7c46';
+          ctx.fill();
+          // Subtle warm Tuscan sunlight & shadow modulation
+          const tint = slope * 0.22;
+          if (tint > 0.02) {
+            ctx.fillStyle = `rgba(255, 240, 190, ${Math.min(0.24, tint)})`; ctx.fill();
+          } else if (tint < -0.02) {
+            ctx.fillStyle = `rgba(20, 28, 16, ${Math.min(0.32, -tint)})`; ctx.fill();
+          }
+        } else if (b === 3) {
+          ctx.fillStyle = grassPattern || '#78774e';
+          ctx.fill();
+          if (rockPattern) {
+            ctx.save(); ctx.globalAlpha = 0.52; ctx.fillStyle = rockPattern; ctx.fill(); ctx.restore();
+          }
+          if (slope < -0.02) { ctx.fillStyle = `rgba(18, 16, 12, ${Math.min(0.35, -slope * 0.25)})`; ctx.fill(); }
+        } else {
+          ctx.fillStyle = rockPattern || '#8c8478';
+          ctx.fill();
+          if (slope > 0.03) {
+            ctx.fillStyle = `rgba(255, 245, 222, ${Math.min(0.26, slope * 0.22)})`; ctx.fill();
+          } else if (slope < -0.03) {
+            ctx.fillStyle = `rgba(18, 15, 12, ${Math.min(0.42, -slope * 0.28)})`; ctx.fill();
+          }
+        }
+
+        // Cobbled Via Romana Road overlay
+        if (World.roads[i]) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y - hh * 0.65);
+          ctx.lineTo(p.x + hw * 0.65, p.y);
+          ctx.lineTo(p.x, p.y + hh * 0.65);
+          ctx.lineTo(p.x - hw * 0.65, p.y);
+          ctx.closePath();
+          ctx.fillStyle = '#aba08e';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(72,62,48,0.55)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          // Cobble joints
+          ctx.fillStyle = 'rgba(235,224,205,0.45)';
+          ctx.fillRect(p.x - 8, p.y - 3, 6, 3);
+          ctx.fillRect(p.x + 2, p.y + 1, 7, 3);
+          ctx.fillRect(p.x - 2, p.y - 6, 5, 3);
+          ctx.restore();
+        }
+      }
+    }
+
+    const entry = { canvas, minX, minY, w, h };
+    chunkCache.set(`${cx}_${cy}`, entry);
+    return entry;
+  }
+
+  // --- Camera & Zero-Jump Touch State Machine ---
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const Cam = { x: 0, y: 800, zoom: 1.0, followUnitId: null };
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  function screenToWorld(sx, sy) {
+    return {
+      wx: (sx - window.innerWidth * 0.5) / Cam.zoom + Cam.x,
+      wy: (sy - window.innerHeight * 0.5) / Cam.zoom + Cam.y
+    };
+  }
+  function worldToScreen(wx, wy) {
+    return {
+      sx: (wx - Cam.x) * Cam.zoom + window.innerWidth * 0.5,
+      sy: (wy - Cam.y) * Cam.zoom + window.innerHeight * 0.5
+    };
+  }
+
+  function centerOnForum(resetZoom = false) {
+    const forum = World.buildings.find(b => b.type === 'forum') || World.buildings[0];
+    if (!forum) return;
+    const p = isoToScreen(forum.gx + 1.5, forum.gy + 1.5, getElev(forum.gx + 1, forum.gy + 1));
+    Cam.x = p.x; Cam.y = p.y - 20;
+    Cam.followUnitId = null;
+    if (resetZoom) Cam.zoom = window.innerWidth < 520 ? 0.85 : 1.05;
+  }
+
+  // Active Tool State
+  const Tool = {
+    mode: 'none', // 'none' | 'build' | 'road' | 'prospect'
+    buildType: null,
+    ghostGx: 44, ghostGy: 44,
+    ghostValid: false,
+    ghostVein: null
+  };
+
+  function setTool(mode, buildType = null) {
+    Tool.mode = mode;
+    Tool.buildType = buildType;
+    document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
+    if (mode === 'road') document.getElementById('dockRoad').classList.add('active');
+    if (mode === 'prospect') document.getElementById('dockProspect').classList.add('active');
+    if (mode === 'build') {
+      document.getElementById('dockBuild').classList.add('active');
+      const w = screenToWorld(window.innerWidth * 0.5, window.innerHeight * 0.5);
+      const iso = screenToIso(w.wx, w.wy);
+      Tool.ghostGx = Math.round(iso.gx);
+      Tool.ghostGy = Math.round(iso.gy);
+      validateGhost();
+      document.getElementById('placeBar').classList.add('show');
+    } else {
+      document.getElementById('placeBar').classList.remove('show');
+    }
+  }
+
+  function canAfford(cost) {
+    return World.res.wood >= (cost.wood || 0) &&
+           World.res.stone >= (cost.stone || 0) &&
+           World.res.iron >= (cost.iron || 0) &&
+           World.res.coal >= (cost.coal || 0) &&
+           World.res.gold >= (cost.gold || 0);
+  }
+  function payCost(cost) {
+    World.res.wood -= (cost.wood || 0);
+    World.res.stone -= (cost.stone || 0);
+    World.res.iron -= (cost.iron || 0);
+    World.res.coal -= (cost.coal || 0);
+    World.res.gold -= (cost.gold || 0);
+  }
+
+  function validateGhost() {
+    if (!Tool.buildType) return false;
+    const def = BUILDINGS[Tool.buildType];
+    let ok = true, reason = '';
+    Tool.ghostVein = null;
+
+    if (!canAfford(def.cost)) { ok = false; reason = 'Not enough resources'; }
+
+    if (ok && def.requiresVein) {
+      const v = World.veins.find(vn => vn.discovered && !vn.claimed &&
+        Math.hypot(vn.gx - (Tool.ghostGx + 1), vn.gy - (Tool.ghostGy + 1)) <= 2.4);
+      if (!v) { ok = false; reason = 'Place on a flagged mountain vein'; }
+      else { Tool.ghostVein = v; Tool.ghostGx = v.gx - 1; Tool.ghostGy = v.gy - 1; }
+    }
+
+    if (ok) {
+      for (let dy = 0; dy < def.size; dy++) {
+        for (let dx = 0; dx < def.size; dx++) {
+          const x = Tool.ghostGx + dx, y = Tool.ghostGy + dy;
+          if (!inBounds(x, y)) { ok = false; reason = 'Out of bounds'; break; }
+          const b = World.biome[idx(x, y)];
+          if (b === 0) { ok = false; reason = 'Cannot build on water'; break; }
+          if (!def.requiresVein && b === 4) { ok = false; reason = 'Too steep — build in valley'; break; }
+        }
+      }
+    }
+
+    if (ok) {
+      for (const ob of World.buildings) {
+        if (Tool.ghostGx < ob.gx + ob.size && Tool.ghostGx + def.size > ob.gx &&
+            Tool.ghostGy < ob.gy + ob.size && Tool.ghostGy + def.size > ob.gy) {
+          ok = false; reason = 'Overlaps another building'; break;
+        }
+      }
+    }
+
+    Tool.ghostValid = ok;
+    document.getElementById('placeMsg').textContent = ok ? `Place ${def.name}` : reason;
+    document.getElementById('btnConfirmPlace').style.opacity = ok ? '1' : '0.45';
+    return ok;
+  }
+
+  // --- Pointer Events (Smooth Pan, Pinch Zoom, Zero Jump) ---
+  const pointers = new Map();
+  let dragMoved = false, downPos = null, lastPan = null, lastPinchDist = null, pinchCooldown = 0;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      dragMoved = false;
+      downPos = { x: e.clientX, y: e.clientY };
+      lastPan = { x: e.clientX, y: e.clientY };
+    } else if (pointers.size === 2) {
+      dragMoved = true;
+      const pts = [...pointers.values()];
+      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      lastPan = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size === 1 && performance.now() > pinchCooldown) {
+      const dx = e.clientX - lastPan.x;
+      const dy = e.clientY - lastPan.y;
+      if (downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 10) dragMoved = true;
+      if (dragMoved) {
+        Cam.followUnitId = null;
+        Cam.x -= Math.max(-70, Math.min(70, dx)) / Cam.zoom;
+        Cam.y -= Math.max(-70, Math.min(70, dy)) / Cam.zoom;
+      }
+      lastPan = { x: e.clientX, y: e.clientY };
+    } else if (pointers.size === 2) {
+      const pts = [...pointers.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const mid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+      if (lastPinchDist > 10) {
+        const before = screenToWorld(mid.x, mid.y);
+        Cam.zoom = Math.max(0.38, Math.min(2.6, Cam.zoom * (dist / lastPinchDist)));
+        const after = screenToWorld(mid.x, mid.y);
+        Cam.x += (before.wx - after.wx);
+        Cam.y += (before.wy - after.wy);
+      }
+      Cam.x -= (mid.x - lastPan.x) / Cam.zoom;
+      Cam.y -= (mid.y - lastPan.y) / Cam.zoom;
+      lastPinchDist = dist;
+      lastPan = mid;
+    }
+  });
+
+  canvas.addEventListener('pointerup', (e) => {
+    const wasSingle = pointers.size === 1;
+    pointers.delete(e.pointerId);
+    if (pointers.size === 1) {
+      const p = [...pointers.values()][0];
+      lastPan = { x: p.x, y: p.y };
+      pinchCooldown = performance.now() + 90;
+    } else {
+      lastPinchDist = null;
+    }
+    if (wasSingle && !dragMoved) handleMapTap(e.clientX, e.clientY);
+  });
+
+  canvas.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); lastPinchDist = null; });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const before = screenToWorld(e.clientX, e.clientY);
+    Cam.zoom = Math.max(0.38, Math.min(2.6, Cam.zoom * (e.deltaY < 0 ? 1.12 : 0.89)));
+    const after = screenToWorld(e.clientX, e.clientY);
+    Cam.x += (before.wx - after.wx); Cam.y += (before.wy - after.wy);
+  }, { passive: false });
+
+  // --- Map Tap Handling ---
+  function handleMapTap(sx, sy) {
+    closeDrawers();
+    const w = screenToWorld(sx, sy);
+
+    // Elevation-aware tile picking (approximate inverse by 3 iterations)
+    let iso = screenToIso(w.wx, w.wy);
+    for (let k = 0; k < 3; k++) {
+      const e = getElev(iso.gx, iso.gy);
+      iso = screenToIso(w.wx, w.wy + e * ELEV_PX);
+    }
+    const gx = Math.round(iso.gx), gy = Math.round(iso.gy);
+
+    if (Tool.mode === 'build') {
+      Tool.ghostGx = gx - Math.floor(BUILDINGS[Tool.buildType].size * 0.5);
+      Tool.ghostGy = gy - Math.floor(BUILDINGS[Tool.buildType].size * 0.5);
+      validateGhost();
+      return;
+    }
+
+    if (Tool.mode === 'road') {
+      if (inBounds(gx, gy) && World.biome[idx(gx, gy)] > 0 && !World.roads[idx(gx, gy)]) {
+        if (World.res.stone >= 2) {
+          World.res.stone -= 2;
+          World.roads[idx(gx, gy)] = 1;
+          invalidateChunks();
+          updateHUD();
+          toast('Via Romana laid (-2 Stone)');
+        } else toast('Need 2 Stone to lay road');
+      }
+      return;
+    }
+
+    if (Tool.mode === 'prospect') {
+      sendGeologistTo(gx, gy);
+      setTool('none');
+      return;
+    }
+
+    // If army selected -> march them!
+    if (World.selectedArmy) {
+      const legions = World.units.filter(u => u.kind === 'legionary');
+      if (legions.length && inBounds(gx, gy) && World.biome[idx(gx, gy)] > 0) {
+        legions.forEach((u, i) => {
+          const offset = getFormationOffset(i, legions.length, World.formation);
+          u.tx = Math.max(2, Math.min(MAP_SIZE - 3, gx + offset.dx));
+          u.ty = Math.max(2, Math.min(MAP_SIZE - 3, gy + offset.dy));
+          u.state = 'march';
+        });
+        toast(`🦅 ${legions.length} Legionaries marching in ${World.formation} formation!`);
+        spawnRing(gx, gy, '#e6b85c');
+        return;
+      }
+    }
+
+    // 1. Check Unit Tap
+    let bestU = null, bestD = 34;
+    for (const u of World.units) {
+      const p = isoToScreen(u.gx, u.gy, getElev(u.gx, u.gy));
+      const sc = worldToScreen(p.x, p.y - 14);
+      const d = Math.hypot(sc.sx - sx, sc.sy - sy);
+      if (d < bestD) { bestD = d; bestU = u; }
+    }
+    if (bestU) { openInspectUnit(bestU); return; }
+
+    // 2. Check Discovered Mineral Vein Flag Tap
+    for (const v of World.veins) {
+      if (!v.discovered || v.claimed) continue;
+      const p = isoToScreen(v.gx, v.gy, getElev(v.gx, v.gy));
+      const sc = worldToScreen(p.x, p.y - 24);
+      if (Math.hypot(sc.sx - sx, sc.sy - sy) < 32) {
+        openInspectVein(v);
+        return;
+      }
+    }
+
+    // 3. Check Building Tap
+    for (const b of World.buildings) {
+      if (iso.gx >= b.gx - 0.3 && iso.gx <= b.gx + b.size + 0.3 &&
+          iso.gy >= b.gy - 0.3 && iso.gy <= b.gy + b.size + 0.3) {
+        openInspectBuilding(b);
+        return;
+      }
+    }
+
+    closeInspect();
+  }
+
+  function getFormationOffset(i, n, form) {
+    if (form === 'Testudo') {
+      const cols = Math.ceil(Math.sqrt(n));
+      return { dx: (i % cols - cols * 0.5) * 0.85, dy: (Math.floor(i / cols) - cols * 0.5) * 0.85 };
+    }
+    if (form === 'Wedge') {
+      const row = Math.floor((Math.sqrt(1 + 8 * i) - 1) / 2);
+      const pos = i - (row * (row + 1)) / 2;
+      return { dx: (pos - row * 0.5) * 1.1, dy: row * 1.0 };
+    }
+    return { dx: (i - (n - 1) * 0.5) * 1.15, dy: 0 };
+  }
+
+  function sendGeologistTo(gx, gy) {
+    let geo = World.units.find(u => u.kind === 'geologist');
+    if (!geo) {
+      const forum = World.buildings.find(b => b.type === 'forum');
+      geo = spawnUnit('geologist', forum ? forum.gx + 1.5 : 44, forum ? forum.gy + 1.5 : 44);
+      geo.name = 'Explorator Lucius';
+    }
+    // Snap toward nearest rocky mountain tile if user tapped near hills
+    let targetX = gx, targetY = gy;
+    if (!inBounds(gx, gy) || getBiome(gx, gy) < 3) {
+      const hidden = World.veins.find(v => !v.discovered);
+      if (hidden) { targetX = hidden.gx; targetY = hidden.gy; }
+    }
+    geo.tx = targetX; geo.ty = targetY; geo.state = 'prospect';
+    Cam.followUnitId = geo.id;
+    toast('⛏ Geologist dispatched to survey the mountains!');
+  }
+
+  // --- Inspection Card (with Photorealistic Portraits!) ---
+  function getFallbackPortrait(kind) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0, '#503d2c'); g.addColorStop(1, '#221912');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    x.fillStyle = kind === 'legionary' ? '#8e1f1c' : '#cbb694';
+    x.beginPath(); x.arc(64, 126, 44, Math.PI, 0); x.fill();
+    x.fillStyle = '#d4a37d';
+    x.beginPath(); x.ellipse(64, 62, 24, 30, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = kind === 'legionary' ? '#9e2622' : '#4a3220';
+    x.beginPath(); x.arc(64, 48, 25, Math.PI, 0); x.fill();
+    return c.toDataURL();
+  }
+
+  function openInspectUnit(u) {
+    World.selectedUnitId = u.id;
+    World.selectedBuildingId = null;
+    World.selectedVeinId = null;
+    World.selectedArmy = (u.kind === 'legionary');
+
+    const img = document.getElementById('inspectPortrait');
+    const key = u.kind === 'legionary' ? 'legionary' : 'citizen';
+    if (Assets.loaded[key]) {
+      img.src = Assets.loaded[key].src || Assets.loaded[key].toDataURL();
+    } else {
+      img.src = getFallbackPortrait(u.kind);
+    }
+
+    const roleMap = {
+      citizen: 'Roman Craftsman & Hauler',
+      geologist: 'Imperial Geologist (Explorator)',
+      legionary: `Roman Legionary • Rank ${1 + Math.floor(u.xp / 25)}`,
+      barbarian: 'Frontier Raider'
+    };
+    document.getElementById('inspectTitle').textContent = u.name;
+    document.getElementById('inspectSub').textContent = roleMap[u.kind] || u.kind;
+    document.getElementById('inspectStats').innerHTML =
+      `HP: <b>${Math.round(u.hp)}/${u.maxHp}</b> • Task: <b>${u.state}</b>` +
+      (u.carrying ? `<br>Carrying: <b>${u.carrying}</b>` : '');
+
+    const act = document.getElementById('inspectActions');
+    act.innerHTML = `<button class="mini-btn" id="actFollow">👁 Follow Close-Up</button>`;
+    if (u.kind === 'legionary') {
+      act.innerHTML += `<button class="mini-btn red" id="actAllArmy">🦅 Command Full Legion</button>`;
+    }
+    document.getElementById('inspectCard').classList.add('show');
+
+    document.getElementById('actFollow').onclick = () => {
+      Cam.followUnitId = u.id;
+      Cam.zoom = Math.max(Cam.zoom, 1.85);
+      toast(`Following ${u.name} at street level`);
+    };
+    const btnAll = document.getElementById('actAllArmy');
+    if (btnAll) btnAll.onclick = () => { World.selectedArmy = true; toast('Tap anywhere to march your Legion!'); };
+  }
+
+  function openInspectBuilding(b) {
+    World.selectedBuildingId = b.id;
+    World.selectedUnitId = null;
+    World.selectedVeinId = null;
+    World.selectedArmy = false;
+    const def = BUILDINGS[b.type];
+    const img = document.getElementById('inspectPortrait');
+    if (Assets.loaded[b.type]) img.src = Assets.loaded[b.type].toDataURL();
+    else img.src = getFallbackPortrait('citizen');
+
+    document.getElementById('inspectTitle').textContent = `${def.name} (Lv ${b.level})`;
+    document.getElementById('inspectSub').textContent = def.sub + (b.veinType ? ` • ${b.veinType.toUpperCase()}` : '');
+    const status = b.progress < 1 ? `Under Construction (${Math.round(b.progress * 100)}%)` : 'Operational';
+    document.getElementById('inspectStats').innerHTML = `Status: <b>${status}</b><br>${def.desc}`;
+
+    const act = document.getElementById('inspectActions');
+    act.innerHTML = '';
+    if (b.progress >= 1 && b.level < 3) {
+      const uCost = { wood: 45 * b.level, stone: 35 * b.level, gold: 25 * b.level };
+      const btn = document.createElement('button');
+      btn.className = 'mini-btn';
+      btn.textContent = `⬆ Upgrade Lv ${b.level + 1} (${uCost.wood}🪵 ${uCost.stone}🪨 ${uCost.gold}🪙)`;
+      btn.onclick = () => {
+        if (!canAfford(uCost)) return toast('Not enough resources to upgrade');
+        payCost(uCost); b.level++; recomputeTerritory(); updateHUD();
+        openInspectBuilding(b); toast(`${def.name} upgraded to Level ${b.level}!`);
+        saveGame(false);
+      };
+      act.appendChild(btn);
+    }
+    if (b.type === 'castra' && b.progress >= 1) {
+      const btn = document.createElement('button');
+      btn.className = 'mini-btn red';
+      btn.textContent = '⚔ Recruit Legionary';
+      btn.onclick = recruitLegionary;
+      act.appendChild(btn);
+    }
+    document.getElementById('inspectCard').classList.add('show');
+  }
+
+  function openInspectVein(v) {
+    World.selectedVeinId = v.id;
+    World.selectedUnitId = null;
+    World.selectedBuildingId = null;
+    const img = document.getElementById('inspectPortrait');
+    img.src = Assets.loaded.mine ? Assets.loaded.mine.toDataURL() : getFallbackPortrait('citizen');
+    document.getElementById('inspectTitle').textContent = `${v.type.toUpperCase()} VEIN`;
+    document.getElementById('inspectSub').textContent = 'Prospected Mountain Deposit';
+    document.getElementById('inspectStats').innerHTML = 'Ready for a <b>Fodina Mountain Mine</b> (45🪵 20🪨 15🪙).';
+    const act = document.getElementById('inspectActions');
+    act.innerHTML = `<button class="mini-btn" id="actQuickMine">⛏ Build Fodina Mine Here</button>`;
+    document.getElementById('inspectCard').classList.add('show');
+    document.getElementById('actQuickMine').onclick = () => {
+      const def = BUILDINGS.mine;
+      if (!canAfford(def.cost)) return toast('Need 45 Wood, 20 Stone, 15 Gold');
+      payCost(def.cost);
+      addBuilding('mine', v.gx - 1, v.gy - 1, false, v);
+      closeInspect(); updateHUD(); saveGame(false);
+      toast(`Fodina ${v.type} mine construction started!`);
+    };
+  }
+
+  function closeInspect() {
+    document.getElementById('inspectCard').classList.remove('show');
+    World.selectedUnitId = null;
+    World.selectedBuildingId = null;
+    World.selectedVeinId = null;
+  }
+
+  function recruitLegionary() {
+    const castra = World.buildings.find(b => b.type === 'castra' && b.progress >= 1);
+    if (!castra) return toast('Build a Castra Barracks first!');
+    const pop = World.units.filter(u => u.kind !== 'barbarian').length;
+    if (pop >= World.popCap) return toast('Build more Domus Villas for population!');
+    const cost = { wood: 25, iron: 15, gold: 20 };
+    if (!canAfford(cost)) return toast('Need 25 Wood, 15 Iron, 20 Gold');
+    payCost(cost);
+    spawnUnit('legionary', castra.gx + 1.5, castra.gy + 3.2);
+    updateHUD(); saveGame(false);
+    toast('⚔ Roman Legionary recruited!');
+  }
+
+  // --- Simulation Loop ---
+  function spawnRing(gx, gy, color) {
+    World.particles.push({ kind: 'ring', gx, gy, life: 0, maxLife: 0.9, color });
+  }
+
+  let economyAcc = 0, autoSaveAcc = 0;
+
+  function update(dt) {
+    World.time += dt;
+
+    // Periodic economy & growth
+    economyAcc += dt;
+    if (economyAcc >= 2.5) {
+      economyAcc = 0;
+      const citizens = World.units.filter(u => u.kind !== 'barbarian').length;
+      for (const b of World.buildings) {
+        if (b.progress < 1) continue;
+        if (b.type === 'domus') {
+          World.res.gold += 2 * b.level;
+          if (citizens < World.popCap && rand() < 0.28) {
+            spawnUnit('citizen', b.gx + 1, b.gy + 2.1);
+          }
+        } else if (b.type === 'woodcutter') {
+          World.res.wood += 4 * b.level;
+          World.res.stone += 1 * b.level;
+        } else if (b.type === 'mine') {
+          const amt = 3 * b.level;
+          if (b.veinType === 'gold') World.res.gold += amt * 2;
+          else if (b.veinType === 'iron') World.res.iron += amt;
+          else World.res.coal += amt;
+          World.res.stone += 2 * b.level;
+        } else if (b.type === 'forum') {
+          World.res.stone += 1;
+        }
+      }
+      updateHUD();
+    }
+
+    // Smoke & waterfall mist particles
+    if (rand() < dt * 10) {
+      for (const b of World.buildings) {
+        if (b.progress < 1) continue;
+        if (b.type === 'woodcutter' || b.type === 'domus' || b.type === 'mine') {
+          World.particles.push({
+            kind: 'smoke',
+            gx: b.gx + b.size * 0.55, gy: b.gy + b.size * 0.35,
+            z: 28 + rand() * 8, vx: 0.08 + rand() * 0.06, vz: 14 + rand() * 8,
+            life: 0, maxLife: 2.4
+          });
+        }
+      }
+    }
+
+    // Birds
+    for (const b of World.birds) {
+      b.gx += b.vx * dt; b.gy += b.vy * dt; b.phase += dt * 7;
+      if (b.gx > MAP_SIZE + 6) b.gx = -4;
+      if (b.gy < -4) b.gy = MAP_SIZE + 4;
+      if (b.gy > MAP_SIZE + 6) b.gy = -4;
+    }
+
+    // Units AI & Movement
+    const forum = World.buildings.find(b => b.type === 'forum');
+    for (let i = World.units.length - 1; i >= 0; i--) {
+      const u = World.units[i];
+      const onRoad = inBounds(Math.round(u.gx), Math.round(u.gy)) && World.roads[idx(Math.round(u.gx), Math.round(u.gy))];
+      const spd = (u.kind === 'legionary' ? 2.5 : (u.kind === 'geologist' ? 2.8 : 2.0)) * (onRoad ? 1.45 : 1.0);
+
+      // Citizen autonomous Settlers-style behavior
+      if (u.kind === 'citizen' && u.state === 'idle') {
+        const site = World.buildings.find(b => b.progress < 1);
+        if (site) {
+          u.tx = site.gx + site.size * 0.5; u.ty = site.gy + site.size + 0.3;
+          u.state = 'build'; u.targetId = site.id;
+        } else {
+          const workB = World.buildings[Math.floor(rand() * World.buildings.length)];
+          if (workB) {
+            u.tx = workB.gx + (rand() - 0.5) * 4 + 1;
+            u.ty = workB.gy + (rand() - 0.5) * 4 + 1;
+            u.state = 'haul';
+            u.carrying = rand() < 0.5 ? 'Timber' : 'Stone';
+          }
+        }
+      }
+
+      // Combat between Legionaries & Frontier Raiders
+      if (u.kind === 'legionary' || u.kind === 'barbarian') {
+        const foe = World.units.find(o =>
+          ((u.kind === 'legionary' && o.kind === 'barbarian') || (u.kind === 'barbarian' && o.kind === 'legionary')) &&
+          Math.hypot(o.gx - u.gx, o.gy - u.gy) < 6.5
+        );
+        if (foe) {
+          const dist = Math.hypot(foe.gx - u.gx, foe.gy - u.gy);
+          if (dist > 1.05) {
+            u.tx = foe.gx; u.ty = foe.gy;
+          } else {
+            u.workTimer += dt;
+            if (u.workTimer >= 0.8) {
+              u.workTimer = 0;
+              const dmg = u.kind === 'legionary' ? (World.formation === 'Wedge' ? 24 : 18) : 11;
+              foe.hp -= dmg;
+              u.xp += 4;
+              spawnRing(foe.gx, foe.gy, '#ff6b57');
+            }
+          }
+        }
+      }
+
+      // Move toward (tx, ty)
+      const dx = u.tx - u.gx, dy = u.ty - u.gy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 0.14) {
+        const step = Math.min(dist, spd * dt);
+        const nx = u.gx + (dx / dist) * step;
+        const ny = u.gy + (dy / dist) * step;
+        if (inBounds(Math.round(nx), Math.round(ny))) {
+          u.gx = nx; u.gy = ny;
+          u.facing = (dx - dy) >= 0 ? 1 : -1;
+          u.walkPhase += dt * 11;
+        } else { u.state = 'idle'; }
+      } else {
+        if (u.state === 'build') {
+          const site = World.buildings.find(b => b.id === u.targetId);
+          if (site && site.progress < 1) {
+            site.progress = Math.min(1, site.progress + dt * 0.24);
+            if (site.progress >= 1) {
+              recomputeTerritory(); updateHUD(); saveGame(false);
+              toast(`🏛 ${BUILDINGS[site.type].name} completed!`);
+            }
+          } else { u.state = 'idle'; }
+        } else if (u.state === 'prospect') {
+          u.workTimer += dt;
+          if (u.workTimer >= 1.8) {
+            u.workTimer = 0;
+            let found = 0;
+            for (const v of World.veins) {
+              if (!v.discovered && Math.hypot(v.gx - u.gx, v.gy - u.gy) < 12) {
+                v.discovered = true; found++;
+                spawnRing(v.gx, v.gy, v.type === 'gold' ? '#ffd54f' : '#d0d8e0');
+              }
+            }
+            if (found > 0) toast(`⛏ Geologist discovered ${found} mineral vein${found > 1 ? 's' : ''}!`);
+            else toast('⛏ No veins right here — try higher northern crags!');
+            u.state = 'idle';
+            if (forum) { u.tx = forum.gx + 2; u.ty = forum.gy + 3; }
+          }
+        } else if (u.state === 'haul') {
+          u.workTimer += dt;
+          if (u.workTimer > 1.2) { u.workTimer = 0; u.state = 'idle'; u.carrying = null; }
+        } else if (u.state === 'march') {
+          u.state = 'guard';
+        }
+      }
+
+      if (u.hp <= 0) World.units.splice(i, 1);
+    }
+
+    // Update particles
+    for (let i = World.particles.length - 1; i >= 0; i--) {
+      const p = World.particles[i];
+      p.life += dt;
+      if (p.kind === 'smoke') { p.gx += p.vx * dt; p.z += p.vz * dt; }
+      if (p.life >= p.maxLife) World.particles.splice(i, 1);
+    }
+
+    // Follow Cam
+    if (Cam.followUnitId) {
+      const fu = World.units.find(u => u.id === Cam.followUnitId);
+      if (fu) {
+        const p = isoToScreen(fu.gx, fu.gy, getElev(fu.gx, fu.gy));
+        Cam.x += (p.x - Cam.x) * Math.min(1, dt * 6);
+        Cam.y += (p.y - 16 - Cam.y) * Math.min(1, dt * 6);
+      } else Cam.followUnitId = null;
+    }
+
+    // Auto-save every 8s
+    autoSaveAcc += dt;
+    if (autoSaveAcc >= 8) { autoSaveAcc = 0; saveGame(false); }
+  }
+
+  // --- Rendering Engine ---
+  function draw() {
+    const W = window.innerWidth, H = window.innerHeight;
+    ctx.fillStyle = World.tod === 2 ? '#161b26' : (World.tod === 1 ? '#29221c' : '#1b2c36');
+    ctx.fillRect(0, 0, W, H);
+    if (!World.ready) return;
+
+    ctx.save();
+    ctx.translate(W * 0.5, H * 0.5);
+    ctx.scale(Cam.zoom, Cam.zoom);
+    ctx.translate(-Cam.x, -Cam.y);
+
+    // Visible world bounds for culling
+    const pad = 260 / Cam.zoom;
+    const vMinX = Cam.x - (W * 0.5) / Cam.zoom - pad;
+    const vMaxX = Cam.x + (W * 0.5) / Cam.zoom + pad;
+    const vMinY = Cam.y - (H * 0.5) / Cam.zoom - pad;
+    const vMaxY = Cam.y + (H * 0.5) / Cam.zoom + pad;
+
+    // 1. Cached Textured Terrain Chunks
+    for (let cy = 0; cy < CHUNKS_PER_SIDE; cy++) {
+      for (let cx = 0; cx < CHUNKS_PER_SIDE; cx++) {
+        const key = `${cx}_${cy}`;
+        const ch = chunkCache.get(key) || renderChunk(cx, cy);
+        if (ch.minX + ch.w < vMinX || ch.minX > vMaxX || ch.minY + ch.h < vMinY || ch.minY > vMaxY) continue;
+        ctx.drawImage(ch.canvas, ch.minX, ch.minY);
+      }
+    }
+
+    // 2. Animated Shimmering Mediterranean Water Glints
+    const t = World.time;
+    ctx.fillStyle = 'rgba(180, 235, 255, 0.24)';
+    for (let y = 0; y < MAP_SIZE; y += 2) {
+      for (let x = 0; x < MAP_SIZE; x += 2) {
+        if (World.biome[idx(x, y)] !== 0) continue;
+        const p = isoToScreen(x, y, 0);
+        if (p.x < vMinX || p.x > vMaxX || p.y < vMinY || p.y > vMaxY) continue;
+        const wave = Math.sin(t * 2.4 + x * 0.9 + y * 0.7);
+        if (wave > 0.35) {
+          ctx.fillRect(p.x - 10 + wave * 6, p.y - 2, 16, 2.2);
+        }
+      }
+    }
+
+    // Prospect Highlight on Mountain Tiles
+    if (Tool.mode === 'prospect') {
+      ctx.fillStyle = 'rgba(255, 214, 92, 0.14)';
+      for (let y = 0; y < MAP_SIZE; y += 2) {
+        for (let x = 0; x < MAP_SIZE; x += 2) {
+          if (World.biome[idx(x, y)] >= 3) {
+            const p = isoToScreen(x, y, World.elev[idx(x, y)]);
+            if (p.x < vMinX || p.x > vMaxX || p.y < vMinY || p.y > vMaxY) continue;
+            ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+    }
+
+    // 3. Depth-Sorted 2.5D Render Queue (Buildings, Trees, Veins, Units)
+    const drawables = [];
+
+    for (const tr of World.trees) {
+      const p = isoToScreen(tr.gx, tr.gy, getElev(tr.gx, tr.gy));
+      if (p.x < vMinX || p.x > vMaxX || p.y < vMinY || p.y > vMaxY) continue;
+      drawables.push({ depth: tr.gx + tr.gy, kind: 'tree', obj: tr, p });
+    }
+    for (const v of World.veins) {
+      if (!v.discovered || v.claimed) continue;
+      const p = isoToScreen(v.gx, v.gy, getElev(v.gx, v.gy));
+      if (p.x < vMinX || p.x > vMaxX || p.y < vMinY || p.y > vMaxY) continue;
+      drawables.push({ depth: v.gx + v.gy + 0.1, kind: 'vein', obj: v, p });
+    }
+    for (const b of World.buildings) {
+      const cx = b.gx + b.size * 0.5, cy = b.gy + b.size * 0.5;
+      const p = isoToScreen(cx, cy, getElev(cx, cy));
+      if (p.x < vMinX - 180 || p.x > vMaxX + 180 || p.y < vMinY - 180 || p.y > vMaxY + 180) continue;
+      drawables.push({ depth: b.gx + b.gy + b.size - 0.35, kind: 'building', obj: b, p });
+    }
+    for (const u of World.units) {
+      const p = isoToScreen(u.gx, u.gy, getElev(u.gx, u.gy));
+      if (p.x < vMinX || p.x > vMaxX || p.y < vMinY || p.y > vMaxY) continue;
+      drawables.push({ depth: u.gx + u.gy + 0.05, kind: 'unit', obj: u, p });
+    }
+
+    drawables.sort((a, b) => a.depth - b.depth);
+
+    for (const d of drawables) {
+      if (d.kind === 'tree') drawTree(d.obj, d.p);
+      else if (d.kind === 'building') drawBuilding(d.obj, d.p);
+      else if (d.kind === 'vein') drawVeinFlag(d.obj, d.p);
+      else if (d.kind === 'unit') drawUnit(d.obj, d.p);
+    }
+
+    // 4. Placement Ghost Preview
+    if (Tool.mode === 'build' && Tool.buildType) {
+      const def = BUILDINGS[Tool.buildType];
+      const cx = Tool.ghostGx + def.size * 0.5, cy = Tool.ghostGy + def.size * 0.5;
+      const e = getElev(cx, cy);
+      const p = isoToScreen(cx, cy, e);
+      ctx.save();
+      // Footprint diamond
+      const hw = def.size * TILE_W * 0.5, hh = def.size * TILE_H * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y - hh); ctx.lineTo(p.x + hw, p.y);
+      ctx.lineTo(p.x, p.y + hh); ctx.lineTo(p.x - hw, p.y);
+      ctx.closePath();
+      ctx.fillStyle = Tool.ghostValid ? 'rgba(90, 230, 120, 0.34)' : 'rgba(240, 75, 65, 0.38)';
+      ctx.fill();
+      ctx.strokeStyle = Tool.ghostValid ? '#8ff298' : '#ff8a80';
+      ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.globalAlpha = 0.72;
+      drawBuilding({ type: Tool.buildType, size: def.size, progress: 1, level: 1 }, p);
+      ctx.restore();
+    }
+
+    // 5. Particles & Birds
+    for (const pt of World.particles) {
+      const p = isoToScreen(pt.gx, pt.gy, getElev(pt.gx, pt.gy));
+      const a = 1 - pt.life / pt.maxLife;
+      if (pt.kind === 'smoke') {
+        ctx.fillStyle = `rgba(225, 220, 210, ${a * 0.35})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y - pt.z, 4 + pt.life * 7, 0, Math.PI * 2); ctx.fill();
+      } else if (pt.kind === 'ring') {
+        ctx.strokeStyle = pt.color; ctx.globalAlpha = a;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, 8 + pt.life * 32, (8 + pt.life * 32) * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    ctx.strokeStyle = 'rgba(25, 20, 15, 0.65)';
+    ctx.lineWidth = 1.6;
+    for (const b of World.birds) {
+      const p = isoToScreen(b.gx, b.gy, 5.2);
+      if (p.x < vMinX || p.x > vMaxX || p.y < vMinY || p.y > vMaxY) continue;
+      const flap = Math.sin(b.phase) * 4;
+      ctx.beginPath();
+      ctx.moveTo(p.x - 6, p.y + flap); ctx.quadraticCurveTo(p.x - 2, p.y - 3, p.x, p.y);
+      ctx.quadraticCurveTo(p.x + 2, p.y - 3, p.x + 6, p.y + flap);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+
+    // 6. Atmospheric Time-of-Day Color Grading
+    if (World.tod === 1) {
+      ctx.fillStyle = 'rgba(255, 145, 55, 0.14)';
+      ctx.fillRect(0, 0, W, H);
+    } else if (World.tod === 2) {
+      ctx.fillStyle = 'rgba(22, 34, 68, 0.34)';
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    drawMinimap();
+  }
+
+  function drawTree(tr, p) {
+    const spr = Assets.loaded.trees;
+    if (spr) {
+      const w = 112 * tr.scale;
+      const h = (spr.height / spr.width) * w;
+      ctx.save();
+      ctx.translate(p.x, p.y + 8);
+      // Soft ground contact shadow
+      ctx.fillStyle = 'rgba(18, 22, 12, 0.28)';
+      ctx.beginPath(); ctx.ellipse(6, -2, w * 0.34, w * 0.15, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.scale(tr.flip, 1);
+      ctx.drawImage(spr, -w * 0.5, -h * 0.84, w, h);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath(); ctx.ellipse(p.x + 4, p.y + 2, 14, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5c4028'; ctx.fillRect(p.x - 2, p.y - 18, 4, 20);
+      ctx.fillStyle = '#385c2d';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y - 24, 15 * tr.scale, 10 * tr.scale, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawBuilding(b, p) {
+    const def = BUILDINGS[b.type];
+    const spr = Assets.loaded[b.type];
+    const targetW = b.size * TILE_W * (def.scale || 1.05);
+
+    ctx.save();
+    // Soft ambient occlusion base shadow
+    ctx.fillStyle = 'rgba(15, 12, 8, 0.32)';
+    ctx.beginPath();
+    ctx.ellipse(p.x + 6, p.y + 4, targetW * 0.44, targetW * 0.22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (spr) {
+      const h = (spr.height / spr.width) * targetW;
+      const drawY = p.y + (b.size * TILE_H * 0.5) - h * (def.anchorY || 0.78);
+      if (b.progress < 1) {
+        ctx.globalAlpha = 0.45 + b.progress * 0.55;
+      }
+      ctx.drawImage(spr, p.x - targetW * 0.5, drawY, targetW, h);
+      ctx.globalAlpha = 1;
+    } else {
+      // Clean architectural fallback if sprite not uploaded yet
+      const hw = b.size * TILE_W * 0.42, hh = b.size * TILE_H * 0.42;
+      ctx.fillStyle = '#d8ccb4';
+      ctx.fillRect(p.x - hw * 0.7, p.y - 36, hw * 1.4, 38);
+      ctx.fillStyle = '#a84f32';
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y - 54); ctx.lineTo(p.x + hw * 0.85, p.y - 34); ctx.lineTo(p.x - hw * 0.85, p.y - 34);
+      ctx.closePath(); ctx.fill();
+    }
+
+    // Dusk warm window / brazier glow
+    if (World.tod === 2 && b.progress >= 1) {
+      const flick = 0.65 + Math.sin(World.time * 9 + b.id) * 0.15;
+      const g = ctx.createRadialGradient(p.x, p.y - 10, 2, p.x, p.y - 10, 44);
+      g.addColorStop(0, `rgba(255, 185, 80, ${0.42 * flick})`);
+      g.addColorStop(1, 'rgba(255, 140, 40, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x, p.y - 10, 44, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Construction progress bar
+    if (b.progress < 1) {
+      ctx.fillStyle = 'rgba(0,0,0,0.7)';
+      ctx.fillRect(p.x - 26, p.y - 46, 52, 7);
+      ctx.fillStyle = '#f5d892';
+      ctx.fillRect(p.x - 25, p.y - 45, 50 * b.progress, 5);
+    } else if (b.level > 1) {
+      ctx.fillStyle = 'rgba(24,18,12,0.82)';
+      ctx.fillRect(p.x - 16, p.y - 52, 32, 14);
+      ctx.fillStyle = '#f5d892';
+      ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('★'.repeat(b.level), p.x, p.y - 42);
+    }
+    ctx.restore();
+  }
+
+  function drawVeinFlag(v, p) {
+    const col = v.type === 'gold' ? '#ffd54f' : (v.type === 'iron' ? '#cfd8dc' : '#455a64');
+    const pulse = Math.sin(World.time * 4 + v.id) * 3;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + 2, 10, 5, 0, 0, Math.PI * 2); ctx.fill();
+    // Pole
+    ctx.strokeStyle = '#5c4028'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(p.x, p.y + 2); ctx.lineTo(p.x, p.y - 32); ctx.stroke();
+    // Pennant
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y - 32);
+    ctx.lineTo(p.x + 20, p.y - 26 + pulse * 0.4);
+    ctx.lineTo(p.x, p.y - 18);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#1b140d'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawUnit(u, p) {
+    const step = Math.sin(u.walkPhase) * 2.8;
+    const isSel = World.selectedUnitId === u.id || (World.selectedArmy && u.kind === 'legionary');
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    if (isSel) {
+      ctx.strokeStyle = '#f5d892'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(0, 1, 10, 5, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.34)';
+    ctx.beginPath(); ctx.ellipse(0, 1, 6.5, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Legs
+    ctx.strokeStyle = '#9c6e4b'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(-2, -6); ctx.lineTo(-2 - step * 0.5, 0);
+    ctx.moveTo(2, -6); ctx.lineTo(2 + step * 0.5, 0); ctx.stroke();
+
+    // Tunic / Armor Body
+    if (u.kind === 'legionary') {
+      ctx.fillStyle = '#9e211d'; ctx.fillRect(-4.5, -16, 9, 10);
+      ctx.fillStyle = '#b9bec4'; ctx.fillRect(-4.5, -15, 9, 6); // Lorica Segmentata
+      // Crimson Scutum Shield
+      ctx.fillStyle = '#b3241f'; ctx.fillRect(u.facing * 2.5 - 3, -15, 6, 9);
+      ctx.strokeStyle = '#e6c26e'; ctx.lineWidth = 1; ctx.strokeRect(u.facing * 2.5 - 3, -15, 6, 9);
+    } else if (u.kind === 'geologist') {
+      ctx.fillStyle = '#4e6f8c'; ctx.fillRect(-4, -15, 8, 9);
+    } else if (u.kind === 'barbarian') {
+      ctx.fillStyle = '#4b3b2c'; ctx.fillRect(-4.5, -15, 9, 9);
+    } else {
+      ctx.fillStyle = '#dfd3be'; ctx.fillRect(-4, -15, 8, 9);
+      ctx.strokeStyle = '#755033'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(-3.5, -15); ctx.lineTo(3.5, -7); ctx.stroke();
+    }
+
+    // Head, Face & Hair/Helmet
+    ctx.fillStyle = '#d9a47c';
+    ctx.beginPath(); ctx.arc(0, -19.5, 3.8, 0, Math.PI * 2); ctx.fill();
+    // Eyes
+    ctx.fillStyle = '#241810';
+    ctx.fillRect(u.facing > 0 ? 0.5 : -2.2, -20.2, 1.1, 1.1);
+    ctx.fillRect(u.facing > 0 ? 2.2 : -0.6, -20.2, 1.1, 1.1);
+
+    if (u.kind === 'legionary') {
+      ctx.fillStyle = '#b7bec5';
+      ctx.beginPath(); ctx.arc(0, -20.6, 4.1, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#c42722'; // Red Galea crest
+      ctx.fillRect(-1.5, -26.5, 3, 4);
+    } else if (u.kind === 'geologist') {
+      ctx.fillStyle = '#c9a058'; // Sun hat
+      ctx.fillRect(-6, -22.5, 12, 2);
+      ctx.fillRect(-3.5, -25, 7, 3);
+    } else {
+      ctx.fillStyle = u.kind === 'barbarian' ? '#5e371f' : '#3d281a';
+      ctx.beginPath(); ctx.arc(0, -20.8, 3.8, Math.PI, 0); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // --- Interactive Minimap ---
+  const mm = document.getElementById('minimap');
+  const mctx = mm.getContext('2d');
+  let mmTick = 0;
+
+  function drawMinimap() {
+    if (document.getElementById('minimapWrap').classList.contains('collapsed')) return;
+    if (++mmTick % 6 !== 0) return;
+    const w = mm.width, h = mm.height;
+    mctx.fillStyle = '#141a1e'; mctx.fillRect(0, 0, w, h);
+    const s = w / MAP_SIZE;
+    for (let y = 0; y < MAP_SIZE; y += 2) {
+      for (let x = 0; x < MAP_SIZE; x += 2) {
+        const b = World.biome[idx(x, y)];
+        mctx.fillStyle = b === 0 ? '#1d5b73' : (b === 1 ? '#bfa77a' : (b === 2 ? '#596e3c' : (b === 3 ? '#737054' : '#857d71')));
+        mctx.fillRect(x * s, y * s, s * 2 + 0.5, s * 2 + 0.5);
+      }
+    }
+    for (const v of World.veins) {
+      if (!v.discovered || v.claimed) continue;
+      mctx.fillStyle = v.type === 'gold' ? '#ffd54f' : '#e0e0e0';
+      mctx.fillRect(v.gx * s - 1, v.gy * s - 1, 3, 3);
+    }
+    for (const b of World.buildings) {
+      mctx.fillStyle = b.type === 'forum' ? '#ffe082' : '#d6453a';
+      mctx.fillRect(b.gx * s, b.gy * s, Math.max(3, b.size * s), Math.max(3, b.size * s));
+    }
+    // Camera box indicator
+    const cIso = screenToIso(Cam.x, Cam.y);
+    mctx.strokeStyle = '#ffffff'; mctx.lineWidth = 1.4;
+    mctx.strokeRect(cIso.gx * s - 8, cIso.gy * s - 8, 16, 16);
+  }
+
+  mm.addEventListener('pointerdown', (e) => {
+    const r = mm.getBoundingClientRect();
+    const gx = ((e.clientX - r.left) / r.width) * MAP_SIZE;
+    const gy = ((e.clientY - r.top) / r.height) * MAP_SIZE;
+    const p = isoToScreen(gx, gy, getElev(gx, gy));
+    Cam.x = p.x; Cam.y = p.y; Cam.followUnitId = null;
+  });
+
+  // --- Save & Load System ---
+  function saveGame(showMsg = true) {
+    if (!World.ready) return;
+    const payload = {
+      mode: World.mode, tod: World.tod, res: World.res, nextId: World.nextId,
+      roads: Array.from(World.roads).map((v, i) => v ? i : -1).filter(i => i >= 0),
+      veins: World.veins, buildings: World.buildings, units: World.units,
+      trees: World.trees, cam: { x: Cam.x, y: Cam.y, zoom: Cam.zoom }
+    };
+    const ok = SafeStore.set(SAVE_KEY, JSON.stringify(payload));
+    if (showMsg) toast(ok ? '💾 Empire saved to device!' : 'Could not access storage');
+  }
+
+  function loadSavedGame() {
+    const raw = SafeStore.get(SAVE_KEY);
+    if (!raw) return false;
+    try {
+      const data = JSON.parse(raw);
+      generateWorld(data.mode || 'pax');
+      World.tod = data.tod || 0;
+      World.res = data.res || World.res;
+      World.nextId = data.nextId || 100;
+      World.roads.fill(0);
+      (data.roads || []).forEach(i => { if (i >= 0 && i < World.roads.length) World.roads[i] = 1; });
+      World.veins = data.veins || World.veins;
+      World.buildings = data.buildings || World.buildings;
+      World.units = data.units || World.units;
+      World.trees = data.trees || World.trees;
+      if (data.cam) { Cam.x = data.cam.x; Cam.y = data.cam.y; Cam.zoom = data.cam.zoom; }
+      recomputeTerritory(); invalidateChunks(); updateHUD();
+      return true;
+    } catch { return false; }
+  }
+
+  window.addEventListener('pagehide', () => saveGame(false));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(false); });
+
+  // --- UI Helpers & Events ---
+  let toastTimer = null;
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  function updateHUD() {
+    document.getElementById('rWood').textContent = Math.floor(World.res.wood);
+    document.getElementById('rStone').textContent = Math.floor(World.res.stone);
+    document.getElementById('rIron').textContent = Math.floor(World.res.iron);
+    document.getElementById('rCoal').textContent = Math.floor(World.res.coal);
+    document.getElementById('rGold').textContent = Math.floor(World.res.gold);
+    const pop = World.units.filter(u => u.kind !== 'barbarian').length;
+    document.getElementById('rPop').textContent = `${pop}/${World.popCap}`;
+  }
+
+  function closeDrawers() {
+    document.querySelectorAll('.drawer').forEach(d => d.classList.remove('show'));
+  }
+
+  function populateBuildDrawer() {
+    const grid = document.getElementById('buildGrid');
+    grid.innerHTML = '';
+    for (const key of Object.keys(BUILDINGS)) {
+      const def = BUILDINGS[key];
+      if (!def.buildable) continue;
+      const card = document.createElement('button');
+      card.className = 'build-card';
+      const spr = Assets.loaded[key];
+      const imgHtml = spr ? `<img src="${spr.toDataURL()}" alt="${def.name}"/>` : `<span style="font-size:28px;">🏛</span>`;
+      const costStr = [
+        def.cost.wood ? `${def.cost.wood}🪵` : '',
+        def.cost.stone ? `${def.cost.stone}🪨` : '',
+        def.cost.gold ? `${def.cost.gold}🪙` : ''
+      ].filter(Boolean).join(' ');
+      card.innerHTML = `<div class="thumb">${imgHtml}</div>` +
+        `<div class="bname">${def.name}</div>` +
+        `<div class="bdesc">${def.desc}</div>` +
+        `<div class="bcost">${costStr}</div>`;
+      card.onclick = () => {
+        closeDrawers();
+        closeInspect();
+        setTool('build', key);
+        toast(`Tap ground to position ${def.name}, then tap ✓ Build`);
+      };
+      grid.appendChild(card);
+    }
+  }
+
+  // Bind UI Buttons
+  function enterGame(mode, loadSave = false) {
+    document.getElementById('titleScreen').style.display = 'none';
+    document.getElementById('hud').style.display = 'block';
+    if (loadSave && loadSavedGame()) {
+      toast('✨ Saved empire restored!');
+    } else {
+      generateWorld(mode);
+      toast(mode === 'pax' ? '🏛 Pax Romana begun — build your valley!' : '⚔ Frontier Imperium begun!');
+    }
+    populateBuildDrawer();
+  }
+
+  document.getElementById('btnStartPax').onclick = () => enterGame('pax', false);
+  document.getElementById('btnStartFrontier').onclick = () => enterGame('frontier', false);
+  document.getElementById('btnContinue').onclick = () => enterGame('pax', true);
+
+  if (SafeStore.get(SAVE_KEY)) {
+    document.getElementById('btnContinue').style.display = 'block';
+  }
+
+  document.getElementById('dockBuild').onclick = () => {
+    const d = document.getElementById('buildDrawer');
+    const was = d.classList.contains('show');
+    closeDrawers(); closeInspect(); setTool('none');
+    if (!was) d.classList.add('show');
+  };
+  document.getElementById('dockArmy').onclick = () => {
+    const d = document.getElementById('armyDrawer');
+    const was = d.classList.contains('show');
+    closeDrawers(); closeInspect(); setTool('none');
+    if (!was) d.classList.add('show');
+  };
+  document.getElementById('dockRoad').onclick = () => {
+    closeDrawers(); closeInspect();
+    setTool(Tool.mode === 'road' ? 'none' : 'road');
+    if (Tool.mode === 'road') toast('Tap tiles to lay Via Romana roads (2 Stone)');
+  };
+  document.getElementById('dockProspect').onclick = () => {
+    closeDrawers(); closeInspect();
+    setTool(Tool.mode === 'prospect' ? 'none' : 'prospect');
+    if (Tool.mode === 'prospect') toast('⛏ Tap any rocky northern mountain to send your Geologist');
+  };
+  document.getElementById('dockCenter').onclick = () => { centerOnForum(false); toast('Centered on Roman Forum'); };
+
+  document.getElementById('btnConfirmPlace').onclick = () => {
+    if (!validateGhost()) return toast(document.getElementById('placeMsg').textContent);
+    const def = BUILDINGS[Tool.buildType];
+    payCost(def.cost);
+    addBuilding(Tool.buildType, Tool.ghostGx, Tool.ghostGy, false, Tool.ghostVein);
+    setTool('none'); updateHUD(); saveGame(false);
+    toast(`🔨 ${def.name} construction site placed!`);
+  };
+  document.getElementById('btnCancelPlace').onclick = () => setTool('none');
+  document.getElementById('btnCloseInspect').onclick = closeInspect;
+  document.getElementById('btnTrainLegion').onclick = recruitLegionary;
+  document.getElementById('btnSelectArmy').onclick = () => {
+    const n = World.units.filter(u => u.kind === 'legionary').length;
+    if (!n) return toast('No Legionaries yet — recruit at Castra!');
+    World.selectedArmy = true; closeDrawers();
+    toast(`🦅 ${n} Legionaries selected — tap map to march!`);
+  };
+  document.getElementById('btnFormation').onclick = () => {
+    const f = ['Line', 'Testudo', 'Wedge'];
+    World.formation = f[(f.indexOf(World.formation) + 1) % f.length];
+    document.getElementById('formLabel').textContent = World.formation;
+    toast(`Formation set to ${World.formation}`);
+  };
+
+  document.getElementById('btnTod').onclick = () => {
+    World.tod = (World.tod + 1) % 3;
+    const icons = ['☀', '🌅', '🌆'];
+    const names = ['Sunlit Midday', 'Golden Hour', 'Imperial Dusk'];
+    document.getElementById('btnTod').textContent = icons[World.tod];
+    toast(`Lighting: ${names[World.tod]}`);
+  };
+  document.getElementById('btnSave').onclick = () => saveGame(true);
+  document.getElementById('btnManualSave').onclick = () => saveGame(true);
+  document.getElementById('btnNewMap').onclick = () => {
+    SafeStore.del(SAVE_KEY);
+    document.getElementById('settingsModal').classList.remove('show');
+    generateWorld(World.mode);
+    toast('Fresh Italian valley generated!');
+  };
+
+  document.getElementById('btnGuide').onclick = () => document.getElementById('guideModal').classList.add('show');
+  document.getElementById('btnSettings').onclick = () => {
+    updateAssetUI();
+    document.getElementById('settingsModal').classList.add('show');
+  };
+  document.getElementById('minimapHead').onclick = () => {
+    const w = document.getElementById('minimapWrap');
+    w.classList.toggle('collapsed');
+    document.getElementById('minimapToggle').textContent = w.classList.contains('collapsed') ? '▸' : '▾';
+  };
+
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => document.getElementById(b.dataset.close).classList.remove('show'));
+  document.querySelectorAll('[data-modal]').forEach(b => b.onclick = () => document.getElementById(b.dataset.modal).classList.remove('show'));
+
+  // --- Main Loop ---
+  let lastTs = performance.now();
+  function frame(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    if (World.ready) update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // Kick off async photorealistic asset loading immediately
+  loadAllAssets();
+})();
+</script>
+</body>
+</html>

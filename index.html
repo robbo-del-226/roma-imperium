@@ -396,8 +396,8 @@ html,body{
     <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(232,196,104,.28)">
       <div style="font-size:12px;font-weight:800;color:var(--gold-hi);margin-bottom:6px">⚔ Raid Frequency (Frontier)</div>
       <div class="slot-row" id="raidFreqRow">
-        <button class="mini-btn" data-rf="peace">Peace (Off)</button>
-        <button class="mini-btn" data-rf="rare">Rare (Default)</button>
+        <button class="mini-btn" data-rf="peace">Peace / Contact Only (Default)</button>
+        <button class="mini-btn" data-rf="rare">Rare Raids</button>
         <button class="mini-btn" data-rf="standard">Standard</button>
         <button class="mini-btn" data-rf="hardcore">Hardcore</button>
       </div>
@@ -2150,6 +2150,13 @@ const MISSIONS = [
   {txt:'Construct the monumental Colosseum Wonder & Host Gladiatorial Games!', check:w=>w.buildings.some(b=>b.type==='colosseum')}
 ];
 
+function getRaidMult(){
+  if(world.raidFreq === 'peace') return 0;
+  if(world.raidFreq === 'standard') return 0.14;
+  if(world.raidFreq === 'hardcore') return 0.35;
+  return 0.03; // Settlers II rare cadence
+}
+
 /* ==================== DETERMINISTIC NOISE ==================== */
 function hash2(x, y){
   const s = (WORLD_SEED % 997) * 1.37;
@@ -2196,7 +2203,7 @@ const world = {
   festivalTimer: 0, // 45s Colosseum Gladiatorial Games surge!
   stance: 'guard', // 'guard' | 'hold' | 'retreat'
   graceTimer: 0, // Build-up grace period in Frontier mode
-  raidFreq: 'rare', // 'peace' | 'rare' | 'standard' | 'hardcore'
+  raidFreq: 'peace', // 'peace' (Settlers II contact-only) | 'rare' | 'standard' | 'hardcore'
   rallyPoint: null, // {gx, gy}
   raidWave: 0,
   raidsSurvived: 0,
@@ -2420,7 +2427,7 @@ function addBarbarianBuilding(type, tx, ty){
     type, tx, ty,
     hp: spec.hp || 350,
     maxHp: spec.hp || 350,
-    raidMeter: 20 + Math.floor(hash2(tx, ty) * 35),
+    raidMeter: 0,
     state: 'IDLE',
     musterTimer: 0,
     hornPlayed: false,
@@ -2483,6 +2490,7 @@ function generateWorld(mode){
   world.festivalTimer = 0;
   world.stance = 'guard';
   world.graceTimer = (world.mode === 'frontier') ? 600 : 0;
+  world.raidFreq = 'peace';
   world.rallyPoint = null;
   world.raidWave = 0;
   world.raidsSurvived = 0;
@@ -3649,17 +3657,6 @@ function updateSim(dt){
       if(rm > 0) world.barbCtrl.update(dt * rm);
     }
   }
-  if(world.rallyPoint){
-    const rp = gridToScreen(world.rallyPoint.gx + 0.5, world.rallyPoint.gy + 0.5, getElev(world.rallyPoint.gx, world.rallyPoint.gy));
-    ctx.save();
-    ctx.strokeStyle = '#3b2b18'; ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.moveTo(rp.x, rp.y); ctx.lineTo(rp.x, rp.y - 30); ctx.stroke();
-    ctx.fillStyle = '#d63434';
-    ctx.beginPath(); ctx.moveTo(rp.x, rp.y - 30); ctx.lineTo(rp.x + 18, rp.y - 24); ctx.lineTo(rp.x, rp.y - 18); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#ffd54f'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('RALLY', rp.x, rp.y - 34);
-    ctx.restore();
-  }
   if(world.raidBeacon){
     world.raidBeacon.timer -= dt;
     if(world.raidBeacon.timer <= 0){
@@ -3719,8 +3716,8 @@ function updateSim(dt){
   }
   world.projectiles = world.projectiles.filter(pr => pr.t < pr.dur);
 
-  // Barbarian Warriors engage nearby Roman soldiers (+35% Forest Ambush & Chieftain Carnyx Aura)
-  for(const band of (world.barbCtrl ? world.barbCtrl.warbands : [])){
+  // Barbarian Warriors engage nearby Roman soldiers only on contact
+  if(world.raidFreq !== 'peace') for(const band of (world.barbCtrl ? world.barbCtrl.warbands : [])){
     const chieftain = band.units.find(u => u.archetype === 'chieftain' && u.hp > 0) || null;
     for(const bu of band.units){
       if(bu.hp <= 0) continue;
@@ -4127,6 +4124,17 @@ function render(){
   drawList.sort((a, b) => a.depth - b.depth);
   for(const item of drawList) item.fn();
 
+  if(world.rallyPoint){
+    const rp = gridToScreen(world.rallyPoint.gx + 0.5, world.rallyPoint.gy + 0.5, getElev(world.rallyPoint.gx, world.rallyPoint.gy));
+    ctx.save();
+    ctx.strokeStyle = '#3b2b18'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(rp.x, rp.y); ctx.lineTo(rp.x, rp.y - 30); ctx.stroke();
+    ctx.fillStyle = '#d63434';
+    ctx.beginPath(); ctx.moveTo(rp.x, rp.y - 30); ctx.lineTo(rp.x + 18, rp.y - 24); ctx.lineTo(rp.x, rp.y - 18); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffd54f'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('RALLY', rp.x, rp.y - 34);
+    ctx.restore();
+  }
   if(world.raidBeacon){
     const bp = gridToScreen(world.raidBeacon.tx, world.raidBeacon.ty, getElev(Math.floor(world.raidBeacon.tx), Math.floor(world.raidBeacon.ty)));
     const ph = (world.time * 1.4) % 1;
@@ -4953,7 +4961,7 @@ function tryLoadSaved(){
     if(!d || !Array.isArray(d.buildings)) return false;
     generateWorld(d.mode || 'pax');
     world.tod = d.tod || 0;
-    world.raidFreq = d.raidFreq || 'rare';
+    world.raidFreq = d.raidFreq || 'peace';
     world.seed = d.seed || WORLD_SEED;
     WORLD_SEED = world.seed;
     world.era = d.era || 1;
@@ -4986,7 +4994,8 @@ function tryLoadSaved(){
         for(const bb of world.barbBuildings){
           if(bb.type === 'muster_camp') world.barbCtrl.registerCamp(bb);
         }
-        if(d.barbCtrl) world.barbCtrl.deserialize(d.barbCtrl);
+        if(d.barbCtrl && world.raidFreq !== 'peace') world.barbCtrl.deserialize(d.barbCtrl);
+        else if(world.barbCtrl){ world.barbCtrl.warbands = []; world.barbCtrl.droppedCrates = []; }
       }
     }
     if(d.cam) world.cam = d.cam;
@@ -5082,6 +5091,7 @@ document.getElementById('btnTriggerRaid').onclick = () => {
   const camp = world.barbCtrl && world.barbCtrl.camps.find(c => c.hp > 0);
   if(camp){
     world.graceTimer = 0;
+    if(world.raidFreq === 'peace') world.raidFreq = 'rare';
     camp.state = 'IDLE';
     camp.raidMeter = 100;
     showToast('🔥 Barbarian Muster Camp bonfire flared! Carnyx horn in 5s...');
@@ -5126,8 +5136,14 @@ document.getElementById('btnChronicle').onclick = openChronicle;
 document.querySelectorAll('#raidFreqRow button').forEach(btn => {
   btn.onclick = () => {
     world.raidFreq = btn.dataset.rf;
+    if(world.raidFreq === 'peace'){
+      if(world.barbCtrl) world.barbCtrl.warbands = [];
+      world.raidBeacon = null;
+      document.getElementById('raidAlert').classList.remove('show');
+    }
     showToast(`⚔ Raid Frequency set to: ${btn.textContent}`);
     saveGame(true);
+    updateHUD();
   };
 });
 document.querySelectorAll('#saveSlotRow button').forEach(btn => {
@@ -5186,8 +5202,8 @@ let lastT = performance.now();
 function loop(now){
   const dt = Math.min(0.05, (now - lastT) * 0.001);
   lastT = now;
-  updateSim(dt);
-  render();
+  try { updateSim(dt); } catch(e){ console.error('updateSim error:', e); }
+  try { render(); } catch(e){ console.error('render error:', e); }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
